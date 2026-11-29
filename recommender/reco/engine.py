@@ -24,27 +24,25 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
 # How important each score is. They add up to 1. A bigger number means that score matters more.
-WEIGHTS = {"text": 0.22, "skills": 0.32, "experience": 0.15, "qualification": 0.05,
-           "behavior": 0.22, "quality": 0.04}
+# Skills, text, qualification and experience follow the questionnaire (what students said recommendations
+# should be based on): weight = 0.80 x (percentage / 250). Favorites and popularity were not in the
+# questionnaire, so they are design choices: favorites get a little less than the least-chosen surveyed
+# basis (0.15), and popularity is only a tie-breaker (0.05).
+WEIGHTS = {"text": 0.224, "skills": 0.24, "experience": 0.16, "qualification": 0.176,
+           "behavior": 0.15, "quality": 0.05}
 
 # The three kinds of "requirements" an opportunity can have and a student can have.
 KINDS = ("skills", "experience", "qualification")
 
-# A favorite loses half of its importance every 90 days (newer favorites tell more about what the student likes now).
-HALF_LIFE_DAYS = 90
-
-# Names like C++ or Node.js would be broken by the text cleaning, so we replace them with plain words first.
-SPECIAL_NAMES = [("c++", "cpp"), ("c#", "csharp"), (".net", "dotnet"), ("node.js", "nodejs"), ("vue.js", "vuejs"),
-                 ("next.js", "nextjs"), ("express.js", "expressjs"), ("ci/cd", "cicd"), ("ui/ux", "uiux"),
-                 ("tcp/ip", "tcpip"), ("a+", "aplus"), ("network+", "networkplus"), ("security+", "securityplus"),
-                 ("cysa+", "cysaplus"), ("linux+", "linuxplus"), ("cloud+", "cloudplus")]
 
 
 def clean_text(text):
-    """Makes text simple for matching: small letters, no punctuation."""
+    """Makes text simple for matching: small letters, no punctuation.
+    Symbols that are part of a name are turned into words first, so C++ does not become just "c"."""
     text = str(text).lower()
-    for old, new in SPECIAL_NAMES:
-        text = text.replace(old, new)
+    text = text.replace("#", "sharp").replace("+", "plus")                 # c# -> csharp, c++ -> cplusplus, a+ -> aplus
+    text = re.sub(r"(?<![a-z0-9])\.(?=[a-z0-9])", "dot", text)             # .net -> dotnet
+    text = re.sub(r"(?<=[a-z0-9])[./](?=[a-z0-9])", "", text)              # node.js -> nodejs, ci/cd -> cicd
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
@@ -145,13 +143,12 @@ class Recommender:
         self.opp_text = self.tfidf.fit_transform(documents)
 
     def _prepare_favorites(self, data):
-        """The favorites of each student, as (opportunity row, importance). Newer favorites are more important."""
+        """The favorites of each student, as (opportunity row, importance). All favorites count the same."""
         self.favorites = defaultdict(list)
         for row in data["favorite"].itertuples():
             oid = int(row.OpportunityID)
             if oid in self.opp_row:
-                age = max(0, (self.today - row.DateAdded).days) if pd.notna(row.DateAdded) else 0
-                self.favorites[int(row.UserID)].append((self.opp_row[oid], 0.5 ** (age / HALF_LIFE_DAYS)))
+                self.favorites[int(row.UserID)].append((self.opp_row[oid], 1.0))
 
     def _prepare_popularity(self, data):
         """One popularity number per opportunity, the same for every student: views, favorites and average rating."""
