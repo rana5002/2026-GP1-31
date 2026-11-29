@@ -945,31 +945,31 @@
             margin-top: 10px;
         }
 
-        .detail-page .btn-delete-review {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            width: 145px;
-            min-height: 42px;
-            padding: 10px 8px;
-            border: 1px solid #efc7cc;
-            border-radius: 10px;
-            background: #fff7f7;
-            color: #a52b3a;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 750;
-            line-height: 1.4;
-            white-space: nowrap;
-            cursor: pointer;
-            box-sizing: border-box;
-            transition:
-                background 0.2s ease,
+       .detail-page .btn-delete-review {
+    display: flex;
+    margin-top: 18px !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 145px;
+    min-height: 42px;
+    padding: 10px 8px;
+    border: 1px solid #efc7cc;
+    border-radius: 10px;
+    background: #fff7f7;
+    color: #a52b3a;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 750;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background 0.2s ease,
                 color 0.2s ease,
                 border-color 0.2s ease,
                 transform 0.2s ease;
-        }
+}
 
         .detail-page .btn-delete-review:hover {
             background: #ffeded;
@@ -1382,5 +1382,4 @@
                 transition-duration: 0.01ms !important;
             }
         }
-
 

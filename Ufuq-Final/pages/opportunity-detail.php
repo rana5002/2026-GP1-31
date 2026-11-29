@@ -1200,17 +1200,18 @@ user_header($me, 'Opportunity Details', 'browse');
                         </div>
                     </form>
 
-                    <?php if ($myReviewData): ?>
-                        <button
-                            type="button"
-                            class="btn btn-delete-review"
-                            onclick="openConfirmModal('deleteReviewModal')"
-                        >
-                            Delete My Review
-                            <?= icon('delete', 18, 'icon-danger') ?>
-                        </button>
-                    <?php endif; ?>
-                </div>
+                   <?php if ($myReviewData): ?>
+    <div style="margin-top: 20px; display: block;">
+        <button
+            type="button"
+            class="btn btn-delete-review"
+            onclick="openConfirmModal('deleteReviewModal')"
+        >
+            Delete My Review
+            <?= icon('delete', 18, 'icon-danger') ?>
+        </button>
+    </div>
+<?php endif; ?>
 <?php else: ?>
 
     <div class="review-form-panel">
@@ -1220,16 +1221,17 @@ user_header($me, 'Opportunity Details', 'browse');
     </div>
 
 <?php endif; ?>
-                <div class="divider"></div>
+                <?php if ($isClosed): ?>
+                    <div class="divider"></div>
 
-                <!-- Review List -->
-                <div id="reviewList" class="review-list">
-                    <?php if (!$reviews): ?>
-                        <p class="review-empty">
-                            No reviews yet. Be the first to share your experience.
-                        </p>
-                    <?php else: ?>
-                        <?php foreach ($reviews as $review): ?>
+                    <!-- Review List: shown only after the opportunity is closed -->
+                    <div id="reviewList" class="review-list">
+                        <?php if (!$reviews): ?>
+                            <p class="review-empty">
+                                No reviews yet. Be the first to share your experience.
+                            </p>
+                        <?php else: ?>
+                            <?php foreach ($reviews as $review): ?>
                             <?php
                             $reviewName = trim(
                                 ($review['FirstName'] ?? '') . ' ' .
@@ -1269,9 +1271,10 @@ user_header($me, 'Opportunity Details', 'browse');
                                     <?= detail_h(detail_date($review['CreatedAt'] ?? null)) ?>
                                 </div>
                             </article>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </section>
         <?php endif; ?>
 
