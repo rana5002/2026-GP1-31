@@ -26,8 +26,7 @@ if (!$me) {
 
 /* ---------- Page header ---------- */
 $extraCss = '../css/skill-gap.css';
-user_header($me, 'Skill Gap', '');
-?>
+user_header($me, 'Skill Gap', 'skill-gap');?>
 
 <div class="user-skillgap">
 
