@@ -52,6 +52,8 @@ if ($member && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ->execute([password_hash($password, PASSWORD_DEFAULT), (int) $member['MemberID']]);
 
             // The password hash changed, so this link (and any other unused one) is now dead.
+            // Every other browser is logged out by the check in bootstrap.php; end this browser's session too.
+            session_stamp_logout();
             header('Location: login.php?reset=1');
             exit;
         } catch (Throwable $ex) {
@@ -117,6 +119,7 @@ body {
 <?php
 $headerBase = '../';
 $headerActive = '';
+$headerMinimal = true;   // only the logo: this page is opened from an email link
 require __DIR__ . '/../includes/header.php';
 ?>
 <main>

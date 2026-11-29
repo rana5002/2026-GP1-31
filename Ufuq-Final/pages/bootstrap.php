@@ -12,6 +12,10 @@ require_once __DIR__ . '/../includes/session.php';
 // One shared database connection ($pdo). Settings come from .env, nothing is hardcoded.
 require_once __DIR__ . '/../config/db.php';
 
+// Logs out a session whose account password was changed after it started (see includes/password_stamp.php).
+require_once __DIR__ . '/../includes/password_stamp.php';
+session_stamp_check($pdo);
+
 // Email sending through Gmail: send_mail($to, $subject, $htmlBody)
 require_once __DIR__ . '/../includes/mail.php';
 
@@ -29,24 +33,16 @@ function close_expired_opportunities(PDO $pdo): void {
 // Maintenance tasks are intentionally not executed during normal page requests.
 // Run them from the CLI using maintenance.php (scheduled task).
 
-/* Name of the reset password page (used in the "password changed" email). Change it if your page has another name. */
-const RESET_PASSWORD_PAGE = 'reset-password.php';
-
-/* Full link to a page of the site, used inside emails. */
-function app_url(string $page): string {
-    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-    return ($https ? 'https' : 'http') . '://' . $host . $dir . '/' . ltrim($page, '/');
-}
-
-/* After a password change: email the member that the password was changed,
-   with a link to reset it if they did not make the change. */
+/* After a password change: email the member that the password was changed.
+   The email has a button to the reset page (a signed link, valid for 60 minutes, single use),
+   in case they did not make the change. Used by the password forms on the user and company profiles. */
 function send_password_changed_email(PDO $pdo, int $memberId): void {
     if (!function_exists('send_mail')) return;
     try {
-        $stmt = $pdo->prepare("SELECT m.Email, COALESCE(u.FirstName, c.CompanyName, '') AS Name
+        require_once __DIR__ . '/../includes/email_templates.php';
+        require_once __DIR__ . '/../includes/signed_token.php';
+
+        $stmt = $pdo->prepare("SELECT m.Email, m.Password, COALESCE(u.FirstName, c.CompanyName, '') AS Name
                                FROM member m
                                LEFT JOIN `user` u ON u.UserID = m.MemberID
                                LEFT JOIN company c ON c.CompanyID = m.MemberID
@@ -55,13 +51,16 @@ function send_password_changed_email(PDO $pdo, int $memberId): void {
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$row || empty($row['Email'])) return;
 
-        $resetUrl = app_url(RESET_PASSWORD_PAGE);
-        $html = '<p>Hello ' . e($row['Name']) . ',</p>'
-            . '<p>Your Ufuq password was changed successfully on ' . e(date('d M Y, g:i A')) . '.</p>'
-            . '<p>If you did not make this change, please reset your password right away:</p>'
-            . '<p><a href="' . e($resetUrl) . '">Reset Password</a></p>'
-            . '<p>Ufuq</p>';
-        send_mail($row['Email'], 'Ufuq: your password has been changed', $html);
+        // The link is made from the NEW password hash (already saved), so it works at once and only once.
+        $minutes  = 60;
+        $token    = token_create($memberId, (string) $row['Password'], $minutes * 60);
+        $resetUrl = rtrim((string) env('APP_URL', 'http://localhost:8888'), '/')
+                  . '/pages/reset-password.php?t=' . urlencode($token);
+        $when     = (new DateTime('now', new DateTimeZone('Asia/Riyadh')))->format('j M Y, g:i A') . ' (Riyadh time)';
+
+        $name = trim((string) $row['Name']) !== '' ? (string) $row['Name'] : 'there';
+        $mail = email_password_changed($name, $when, $resetUrl, $minutes);
+        send_mail($row['Email'], $mail['subject'], $mail['html'], $mail['text']);
     } catch (Throwable $ex) {
         error_log('Password changed email failed: ' . $ex->getMessage());
     }

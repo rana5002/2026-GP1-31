@@ -167,6 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmt = $pdo->prepare('UPDATE member SET Password = ? WHERE MemberID = ?');
             $stmt->execute([password_hash($new, PASSWORD_DEFAULT), $uid]);
+            session_stamp_save($pdo, $uid);   // keep THIS browser logged in; other browsers are logged out
             send_password_changed_email($pdo, $uid);
             profile_flash('success', 'Password changed successfully.');
             profile_redirect();

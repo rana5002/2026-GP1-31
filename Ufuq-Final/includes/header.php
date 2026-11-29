@@ -1,4 +1,3 @@
-
 <?php
 /* =========================================================
    Ufuq - Shared Public Header
@@ -75,6 +74,7 @@ $headerLogo = $headerBase . 'images-website/logo.png';
             <span>Ufuq</span>
         </a>
 
+        <?php if (empty($headerMinimal)): /* a page can set $headerMinimal = true to show only the logo */ ?>
         <!-- Main navigation -->
         <nav class="nav-links" id="siteNav" aria-label="Main navigation">
             <?php foreach ($headerLinks[$headerRole] as $link): ?>
@@ -152,6 +152,7 @@ $headerLogo = $headerBase . 'images-website/logo.png';
             </button>
 
         </div>
+        <?php endif; ?>
     </div>
 </header>
 

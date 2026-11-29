@@ -61,7 +61,7 @@ body { background: var(--color-cream); }   /* beige page background*/
     display: grid; 
     grid-template-columns: repeat(4, minmax(0, 1fr)) 36px; 
     gap: 12px; 
-    align-items: end;
+    align-items: start;
     border: 1px solid #e5e7eb; 
     border-radius: 10px; 
     padding: 14px; 
@@ -142,7 +142,7 @@ body { background: var(--color-cream); }   /* beige page background*/
   @media (max-width: 760px) {
     .entry-row, .entry-row.entry-5, .entry-row:not(.entry-5) { grid-template-columns: 1fr 1fr; }
   }
-  .entry-remove { align-self: end; 
+  .entry-remove { align-self: start;  margin-top: 28px;
     height: 40px; 
     border: none; 
     background: transparent; 
@@ -256,3 +256,35 @@ body { background: var(--color-cream); }   /* beige page background*/
 .pw-eye.shown .eye-off { display: block; }
 
 
+  /* "Can't find it? Add it yourself" for experience and qualifications */
+  .lookup-add { margin-top: 8px; }
+  .lookup-hint {
+    background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
+    font: inherit; font-size: .85rem; font-weight: 600; color: #44384D;
+  }
+  .lookup-hint:hover { text-decoration: underline; }
+  .lookup-box { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-top: 10px; }
+  .lookup-box .form-control { width: 100%; }
+  .lookup-box .btn { min-width: 85px; background: #44384D; color: #fff; }
+  .lookup-box .btn:hover { opacity: .9; }
+  .lookup-result {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 10px;
+    padding: 5px 6px 5px 12px; border-radius: 999px; background: #EEE7F1;
+    color: #44384D; font-weight: 600; font-size: .9rem;
+  }
+  .lookup-result-x {
+    width: 22px; height: 22px; padding: 0; border: none; border-radius: 50%;
+    background: rgba(68, 56, 77, .12); color: #44384D; font-size: 1rem; line-height: 1; cursor: pointer;
+  }
+  .lookup-result-x:hover { background: var(--err); color: #fff; }
+
+
+
+  /* the text box that replaces a dropdown has the same text size as the dropdown */
+#uFieldOther, .lookup-other-input, #skillOtherInput { font-size: 13.3333px; }
+
+
+.lookup-hint:has(b) { font-weight: 400; }
+.lookup-hint b { font-weight: 700; }
+
+.lookup-back, #skillBack, #fieldBack { font-weight: 700; }

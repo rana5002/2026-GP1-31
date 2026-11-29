@@ -63,7 +63,7 @@ function lookup_clean_name(string $type, $value): string
      letters, numbers, spaces, ., &, +, #, apostrophe, /, ( ), -
      */
     if (!preg_match(
-        '/^[\p{L}\p{N}][\p{L}\p{N}\s.&()+#\'\/-]*$/u',
+        '/^\.?[\p{L}\p{N}][\p{L}\p{N}\s.&()+#\'\/-]*$/u',
         $name
     )) {
         throw new InvalidArgumentException(

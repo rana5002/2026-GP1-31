@@ -100,6 +100,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                     $_SESSION['user_id'] = (int)$m['MemberID'];
                     $_SESSION['role'] = $role;
+                    session_stamp_save($pdo, (int)$m['MemberID']);   // remember the password this session started with
+
 
                     // Get the logged-in admin's name
                     if ($role === 'Administrator') {

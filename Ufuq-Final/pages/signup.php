@@ -25,6 +25,7 @@ const DOC_MIME    = ['application/pdf', 'image/png', 'image/jpeg'];
 const MAX_NAME        = 30;   // user first / last name
 const MAX_EMAIL       = 100;
 const MAX_FIELD       = 100;  // field of study
+const MAX_UNIVERSITY  = 100;  // university / institution name
 const MAX_JOB_TITLE   = 50;
 const MAX_ORG         = 100;
 const MAX_INSTITUTION = 100;
@@ -37,9 +38,11 @@ $EDU_STATUSES = EDU_STATUSES;
 $FIELDS       = FIELDS;
 $INDUSTRIES   = INDUSTRIES;
 $CITIES       = CITIES;
+$DEGREES      = ['High School', 'Diploma', "Bachelor's Degree", "Master's Degree", 'Doctoral Degree'];
 // Names shown in the error banner
 $LABELS_USER = ['first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'phone' => 'Phone',
-                'edu_status' => 'Educational status', 'field_of_study' => 'Field of study', 'dob' => 'Date of birth',
+                'edu_status' => 'Educational status', 'field_of_study' => 'Field of study', 'degree' => 'Degree level',
+                'university' => 'University', 'grad_year' => 'Graduation year', 'dob' => 'Date of birth',
                 'gender' => 'Gender', 'password' => 'Password', 'password2' => 'Confirm password',
                 'picture' => 'Profile picture', 'experience' => 'Experience', 'qualifications' => 'Qualifications'];
 $LABELS_COMP = ['company_name' => 'Company name', 'email' => 'Email', 'phone' => 'Phone', 'cr_number' => 'CR number',
@@ -201,36 +204,24 @@ function exp_row(array $menu, array $v = [], array $bad = []): string {
     $today = date('Y-m-d');
     ob_start(); ?>
     <div class="entry-row entry-5">
+    <?php $isOther = (($v['id'] ?? '') === '__other__'); ?>
       <div class="form-group">
         <label class="form-label">Experience</label>
-        <select name="exp_id[]" class="form-control entry-input entry-select<?= $c('id') ?>">
+        <div class="lookup-pick<?= $isOther ? ' hidden' : '' ?>">
+        <select name="exp_id[]" class="form-control entry-input entry-select<?= $c('id') ?>"<?= $isOther ? ' disabled' : '' ?>>
           <option value="">Select&hellip;</option>
           <?php foreach ($menu as $id => $label): ?>
             <option value="<?= (int)$id ?>"<?= ((string)($v['id'] ?? '') === (string)$id) ? ' selected' : '' ?>><?= e($label) ?></option>
           <?php endforeach; ?>
-          <option value="__other__">Other</option>
         </select>
-          <div class="lookup-custom-add">
-            <button type="button" class="btn btn-ghost lookup-show-other">
-                + Add Other
-            </button>
-
-            <div class="lookup-custom-entry"
-                 <?= (($v['id'] ?? '') === '__other__') ? '' : 'hidden' ?>>
-                <input
-                    type="text"
-                    name="exp_other[]"
-                    class="form-control lookup-other-input"
-                    maxlength="100"
-                    placeholder="Enter experience type"
-                    value="<?= e($v['other'] ?? '') ?>"
-                    <?= (($v['id'] ?? '') === '__other__') ? '' : 'hidden' ?>
-                >
-
-                <button type="button" class="btn btn-primary btn-sm lookup-confirm-other">
-                    Add
-                </button>
-            </div>
+        </div>
+        <input type="hidden" name="exp_id[]" value="__other__" class="lookup-flag"<?= $isOther ? '' : ' disabled' ?>>
+        <div class="lookup-add">
+          <button type="button" class="lookup-hint<?= $isOther ? ' hidden' : '' ?>">Can&rsquo;t find your experience type? <b>Click here to add it</b></button>
+          <div class="lookup-box<?= $isOther ? '' : ' hidden' ?>">
+            <input type="text" name="exp_other[]" class="form-control lookup-other-input" maxlength="100" placeholder="Type your experience type" value="<?= e($v['other'] ?? '') ?>">
+            <button type="button" class="lookup-hint lookup-back">Back to the list</button>
+          </div>
         </div>
       </div>
       <div class="form-group">
@@ -259,37 +250,25 @@ function qual_row(array $menu, array $v = [], array $bad = []): string {
     $yMax = (int)date('Y');
     ob_start(); ?>
     <div class="entry-row">
+    <?php $isOther = (($v['id'] ?? '') === '__other__'); ?>
       <div class="form-group">
         <label class="form-label">Qualification</label>
-        <select name="qual_id[]" class="form-control entry-input entry-select<?= $c('id') ?>">
+        <div class="lookup-pick<?= $isOther ? ' hidden' : '' ?>">
+        <select name="qual_id[]" class="form-control entry-input entry-select<?= $c('id') ?>"<?= $isOther ? ' disabled' : '' ?>>
           <option value="">Select&hellip;</option>
           <?php foreach ($menu as $id => $label): ?>
             <option value="<?= (int)$id ?>"<?= ((string)($v['id'] ?? '') === (string)$id) ? ' selected' : '' ?>><?= e($label) ?></option>
           <?php endforeach; ?>
-          
         </select>
-        <div class="lookup-custom-add">
-    <button type="button" class="btn btn-ghost lookup-show-other">
-        + Add Other
-    </button>
-<option value="__other__">Other</option>
-    <div class="lookup-custom-entry"
-         <?= (($v['id'] ?? '') === '__other__') ? '' : 'hidden' ?>>
-        <input
-            type="text"
-            name="qual_other[]"
-            class="form-control lookup-other-input"
-            maxlength="100"
-            placeholder="Enter qualification"
-            value="<?= e($v['other'] ?? '') ?>"
-            <?= (($v['id'] ?? '') === '__other__') ? '' : 'hidden' ?>
-        >
-
-        <button type="button" class="btn btn-primary btn-sm lookup-confirm-other">
-            Add
-        </button>
-    </div>
-</div>
+        </div>
+        <input type="hidden" name="qual_id[]" value="__other__" class="lookup-flag"<?= $isOther ? '' : ' disabled' ?>>
+        <div class="lookup-add">
+          <button type="button" class="lookup-hint<?= $isOther ? ' hidden' : '' ?>">Can&rsquo;t find your qualification? <b>Click here to add it</b></button>
+          <div class="lookup-box<?= $isOther ? '' : ' hidden' ?>">
+            <input type="text" name="qual_other[]" class="form-control lookup-other-input" maxlength="100" placeholder="Type your qualification" value="<?= e($v['other'] ?? '') ?>">
+            <button type="button" class="lookup-hint lookup-back">Back to the list</button>
+          </div>
+        </div>
       </div>
       <div class="form-group">
         <label class="form-label">Institution</label>
@@ -361,7 +340,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone  = trim($p['phone'] ?? '');
         $edu    = $p['edu_status'] ?? '';
         $field  = $p['field_of_study'] ?? '';
-        if ($field === 'Other') $field = trim($p['field_other'] ?? '');
+        $fieldIsOther = ($field === 'Other');
+        if ($fieldIsOther) $field = preg_replace('/\s+/u', ' ', trim($p['field_other'] ?? ''));
+        $degree     = $p['degree_level'] ?? '';
+        $university = trim($p['university'] ?? '');
+        $gradYear   = trim($p['grad_year'] ?? '');
         $dob    = trim($p['dob'] ?? '');
         $gender = $p['gender'] ?? '';
         $pass   = $p['password'] ?? '';
@@ -370,7 +353,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // required fields
         foreach ([
             'first_name' => $first, 'last_name' => $last, 'email' => $email, 'phone' => $phone,
-            'edu_status' => $edu, 'field_of_study' => $field, 'dob' => $dob, 'gender' => $gender,
+            'edu_status' => $edu, 'field_of_study' => $field, 'degree' => $degree,
+            'university' => $university, 'grad_year' => $gradYear, 'dob' => $dob, 'gender' => $gender,
             'password' => $pass, 'password2' => $pass2,
         ] as $k => $val) {
             if ($val === '') { $errors[$k] = 'This field is required.'; $emptyFound = true; }
@@ -383,6 +367,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!isset($errors['phone']) && !preg_match(PHONE_USER, $phone)) $errors['phone'] = 'Phone number must start with 05 and be 10 digits (e.g. 05XXXXXXXX).';
         if (!isset($errors['edu_status']) && !in_array($edu, $EDU_STATUSES, true)) $errors['edu_status'] = 'Please select a valid option.';
         if (!isset($errors['field_of_study']) && mb_strlen($field) > MAX_FIELD) $errors['field_of_study'] = 'Maximum ' . MAX_FIELD . ' characters.';
+        // a field of study typed by the user: same character rule as the lookup manager; if it is already in the list, the listed name is used
+        if ($fieldIsOther && !isset($errors['field_of_study'])) {
+            if (!preg_match('/^[\p{L}\p{N}][\p{L}\p{N}\s.&()+#\'\/-]*$/u', $field)) {
+                $errors['field_of_study'] = 'Please use letters, numbers and common punctuation only.';
+            } else {
+                foreach ($FIELDS as $f) {
+                    if ($f !== 'Other' && mb_strtolower($f) === mb_strtolower($field)) { $field = $f; break; }
+                }
+            }
+        }
+        if (!isset($errors['degree']) && !in_array($degree, $DEGREES, true)) $errors['degree'] = 'Please select a valid option.';
+        if (!isset($errors['university']) && mb_strlen($university) > MAX_UNIVERSITY) $errors['university'] = 'Maximum ' . MAX_UNIVERSITY . ' characters.';
+        if (!isset($errors['grad_year']) && (!ctype_digit($gradYear) || (int)$gradYear < (int)date('Y') - 60 || (int)$gradYear > (int)date('Y') + 10)) $errors['grad_year'] = 'Please select a valid year.';
         if (!isset($errors['gender']) && !in_array($gender, ['Male', 'Female'], true)) $errors['gender'] = 'Please select a gender.';
 
         if (!isset($errors['dob'])) {
@@ -441,6 +438,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'first' => $first, 'last' => $last, 'phone' => $phone, 'dob' => $dob,
                     'gender' => ($gender === 'Female') ? 'F' : 'M',   // the database stores one letter
                     'pic' => $picPath, 'edu' => $edu, 'field' => $field,
+                    'degree' => $degree, 'university' => $university, 'grad_year' => (int) $gradYear,
                     'skills_other' => $cleanSkillsOther,
                     'exp' => $expRows, 'qual' => $qualRows, 'skills' => array_values(array_unique($skillIds)),
                 ]);
@@ -641,15 +639,49 @@ require __DIR__ . '/../includes/header.php';
           </div>
           <div class="form-group">
             <label class="form-label icon-label" for="uField"><?= form_icon('training') ?> Field of Study <?= req() ?></label>
-            <select id="uField" name="field_of_study" class="form-control<?= inv($eU, 'field_of_study') ?>">
+            <div class="lookup-pick<?= (($U['field_of_study'] ?? '') === 'Other') ? ' hidden' : '' ?>" id="fieldPick">
+            <select id="uField" name="field_of_study" class="form-control<?= inv($eU, 'field_of_study') ?>"<?= (($U['field_of_study'] ?? '') === 'Other') ? ' disabled' : '' ?>>
               <option value="">Select&hellip;</option>
-              <?php foreach ($FIELDS as $f): ?>
+              <?php foreach ($FIELDS as $f): if ($f === 'Other') continue; ?>
                 <option value="<?= e($f) ?>"<?= sel($U, 'field_of_study', $f) ?>><?= e($f) ?></option>
               <?php endforeach; ?>
             </select>
-            <input type="text" id="uFieldOther" name="field_other" maxlength="<?= MAX_FIELD ?>" class="form-control hidden" placeholder="Tell us your field of study" style="margin-top:10px;" value="<?= v($U, 'field_other') ?>">
+            </div>
+            <input type="hidden" id="fieldFlag" name="field_of_study" value="Other"<?= (($U['field_of_study'] ?? '') === 'Other') ? '' : ' disabled' ?>>
+            <button type="button" class="lookup-hint<?= (($U['field_of_study'] ?? '') === 'Other') ? ' hidden' : '' ?>" id="fieldHint" style="margin-top:6px;">Can&rsquo;t find your field of study? <b>Click here to add it</b></button>
+            <input type="text" id="uFieldOther" name="field_other" maxlength="<?= MAX_FIELD ?>" class="form-control hidden" placeholder="Tell us your field of study" value="<?= v($U, 'field_other') ?>">
+            <button type="button" class="lookup-hint<?= (($U['field_of_study'] ?? '') === 'Other') ? '' : ' hidden' ?>" id="fieldBack" style="margin-top:6px;">Back to the list</button>
             <?= errBox($eU, 'uField', 'This field is required.', 'field_of_study') ?>
           </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label icon-label" for="uDegree"><?= form_icon('training') ?> Degree Level <?= req() ?></label>
+            <select id="uDegree" name="degree_level" class="form-control<?= inv($eU, 'degree') ?>" data-required>
+              <option value="">Select&hellip;</option>
+              <?php foreach ($DEGREES as $dg): ?>
+                <option value="<?= e($dg) ?>"<?= sel($U, 'degree_level', $dg) ?>><?= e($dg) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <?= errBox($eU, 'uDegree', 'This field is required.', 'degree') ?>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="uGradYear">Graduation Year <?= req() ?> <small>(expected, if you are still studying)</small></label>
+            <select id="uGradYear" name="grad_year" class="form-control<?= inv($eU, 'grad_year') ?>" data-required>
+              <option value="">Select&hellip;</option>
+              <?php for ($y = (int)date('Y') + 10; $y >= (int)date('Y') - 60; $y--): ?>
+                <option value="<?= $y ?>"<?= sel($U, 'grad_year', (string)$y) ?>><?= $y ?></option>
+              <?php endfor; ?>
+            </select>
+            <?= errBox($eU, 'uGradYear', 'This field is required.', 'grad_year') ?>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="uUniversity">University / Institution <?= req() ?></label>
+          <input type="text" id="uUniversity" name="university" maxlength="<?= MAX_UNIVERSITY ?>" class="form-control<?= inv($eU, 'university') ?>" data-required value="<?= v($U, 'university') ?>">
+          <?= errBox($eU, 'uUniversity', 'This field is required.', 'university') ?>
         </div>
 
         <div class="form-group">
@@ -725,32 +757,23 @@ require __DIR__ . '/../includes/header.php';
 
         <div class="form-group">
           <label class="form-label icon-label" for="skillSelect"><?= form_icon('goal') ?> Skills</label>
+          <div class="lookup-pick" id="skillPick">
           <select id="skillSelect" class="form-control">
             <option value="">Choose a skill to add&hellip;</option>
             <?php foreach ($allSkills as $sid => $sname): $picked = in_array((string)$sid, $postedSkills, true); ?>
               <option value="<?= (int)$sid ?>"<?= $picked ? ' hidden disabled' : '' ?>><?= e($sname) ?></option>
             <?php endforeach; ?>
           </select>
-          <div class="lookup-custom-add">
-        <button type="button" class="btn btn-ghost lookup-show-other" id="showOtherSkill">
-            + Add Other
-        </button>
-
-        <div class="lookup-custom-entry" id="otherSkillEntry" hidden>
-            <input
-                type="text"
-                id="skillOtherInput"
-                class="form-control"
-                maxlength="50"
-                placeholder="Enter another skill"
-                autocomplete="off"
-            >
-
-            <button type="button" class="btn btn-primary btn-sm" id="addOtherSkill">
-                Add
-            </button>
-        </div>
-    </div>
+          </div>
+          <div class="lookup-add">
+            <button type="button" class="lookup-hint" id="skillHint">Can&rsquo;t find your skill? <b>Click here to add it</b></button>
+            <div class="lookup-box hidden" id="skillBox">
+              <input type="text" id="skillOtherInput" class="form-control" maxlength="50" placeholder="Type your skill" autocomplete="off">
+              <button type="button" class="btn btn-primary btn-sm" id="addOtherSkill">Add</button>
+            </div>
+            <div class="form-error" id="skillOtherError" style="display:none;"></div>
+            <button type="button" class="lookup-hint hidden" id="skillBack" style="margin-top:10px;">Back to the list</button>
+          </div>
           <div class="chip-list" id="skillChips">
             <?php foreach ($allSkills as $sid => $sname): if (!in_array((string)$sid, $postedSkills, true)) continue; ?>
               <span class="chip" data-id="<?= (int)$sid ?>">
@@ -913,9 +936,20 @@ require __DIR__ . '/../includes/header.php';
   const uField = document.getElementById("uField");
   const uFieldOther = document.getElementById("uFieldOther");
   if (uField) {
-    const toggleOther = () => uFieldOther.classList.toggle("hidden", uField.value !== "Other");
-    uField.addEventListener("change", toggleOther);
-    toggleOther();
+    const fieldFlag = document.getElementById("fieldFlag");
+    const fieldHint = document.getElementById("fieldHint");
+    const fieldBack = document.getElementById("fieldBack");
+    const setFieldOther = (other) => {
+      uField.disabled = other;
+      document.getElementById("fieldPick").classList.toggle("hidden", other);
+      fieldFlag.disabled = !other;
+      uFieldOther.classList.toggle("hidden", !other);
+      fieldHint.classList.toggle("hidden", other);
+      fieldBack.classList.toggle("hidden", !other);
+      if (!other) { uField.value = ""; uFieldOther.value = ""; uField.dispatchEvent(new Event("change", { bubbles: true })); }
+    };
+    fieldHint.addEventListener("click", () => { setFieldOther(true); uFieldOther.focus(); });
+    fieldBack.addEventListener("click", () => setFieldOther(false));
   }
 
   /* ---------- Gender picker ---------- */
@@ -1034,10 +1068,15 @@ require __DIR__ . '/../includes/header.php';
       const today = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0");
       let sectionBad = false;
       list.querySelectorAll(".entry-row").forEach(row => {
-        const inputs = [...row.querySelectorAll(".entry-input")];
+        const flag = row.querySelector(".lookup-flag");
+        const otherBox = row.querySelector(".lookup-other-input");
+        const otherMode = !!(flag && !flag.disabled);
+        const inputs = [...row.querySelectorAll(".entry-input")].filter(i => !i.disabled);
         inputs.forEach(i => i.classList.remove("invalid"));
-        if (!inputs.some(i => i.value.trim() !== "")) return;
+        if (otherBox) otherBox.classList.remove("invalid");
+        if (!otherMode && !inputs.some(i => i.value.trim() !== "")) return;
         inputs.forEach(i => { if (i.value.trim() === "" && !i.hasAttribute("data-optional")) { i.classList.add("invalid"); sectionBad = true; } });
+        if (otherMode && !/^[\p{L}\p{N} .&()+#'\/-]+$/u.test(otherBox.value.trim())) { otherBox.classList.add("invalid"); sectionBad = true; }
         if (listId === "expList") {
           const s = row.querySelector('[name="exp_start[]"]'), e = row.querySelector('[name="exp_end[]"]');
           [s, e].forEach(x => { if (x.value && x.value > today) { x.classList.add("invalid"); sectionBad = true; } });
@@ -1059,9 +1098,16 @@ require __DIR__ . '/../includes/header.php';
     // field of study (select + optional "Other" text) is handled separately
     const fs = form.querySelector("#uField");
     if (fs) {
-      const val = fs.value === "Other" ? uFieldOther.value.trim() : fs.value;
-      const bad = !val;
-      mark(fs, bad); if (bad) { anyEmpty = true; anyBad = true; }
+      const isOther = !document.getElementById("fieldFlag").disabled;
+      const val = isOther ? uFieldOther.value.trim().replace(/\s+/g, " ") : fs.value;
+      let msg = "";
+      if (isOther && val) {
+        if (!/^[\p{L}\p{N}][\p{L}\p{N}\s.&()+#'\/-]*$/u.test(val)) msg = "Please use letters, numbers and common punctuation only.";
+      }
+      const bad = !val || !!msg;
+      mark(fs, bad, msg);
+      if (isOther) uFieldOther.classList.toggle("invalid", bad);
+      if (bad) { if (!val) anyEmpty = true; anyBad = true; }
     }
 
     form.querySelectorAll("[data-required],[data-check]").forEach(el => {
@@ -1320,136 +1366,103 @@ function maskDate(input) {
     });
   }
 
- /* Handle custom Experience and Qualification values */
-
-// Show the external input.
+ /* Experience / qualification: "Can't find it? Add it yourself" */
+function lookupRowParts(el) {
+    const row = el.closest('.entry-row');
+    return {
+        row,
+        pick: row.querySelector('.lookup-pick'),
+        select: row.querySelector('.entry-select'),
+        flag: row.querySelector('.lookup-flag'),
+        hint: row.querySelector('.lookup-hint:not(.lookup-back)'),
+        box: row.querySelector('.lookup-box'),
+        input: row.querySelector('.lookup-other-input')
+    };
+}
+/* other = true: the user types a new name. other = false: the user chooses from the list. */
+function lookupMode(p, other) {
+    p.select.disabled = other;
+    p.pick.classList.toggle('hidden', other);
+    p.flag.disabled = !other;
+    if (!other) {
+        p.select.value = '';
+        p.select.dispatchEvent(new Event('change', { bubbles: true }));
+        p.input.value = '';
+        p.input.classList.remove('invalid');
+    }
+    p.hint.classList.toggle('hidden', other);
+    p.box.classList.toggle('hidden', !other);
+}
 document.addEventListener('click', function (event) {
-    const button = event.target.closest('.lookup-show-other');
-    if (!button) return;
+    const back = event.target.closest('.lookup-back');
+    if (back) { lookupMode(lookupRowParts(back), false); return; }
 
-    const row = button.closest('.entry-row');
-    if (!row) return;
-
-    const select = row.querySelector('.entry-select');
-    const entry = row.querySelector('.lookup-custom-entry');
-    const input = row.querySelector('.lookup-other-input');
-
-    if (!select || !entry || !input) return;
-
-    select.value = '__other__';
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-
-    button.style.display = 'none';
-    entry.hidden = false;
-    entry.style.display = 'block';
-
-    input.hidden = false;
-    input.focus();
-});
-
-
-// Confirm the custom value.
-document.addEventListener('click', function (event) {
-    const button = event.target.closest('.lookup-confirm-other');
-    if (!button) return;
-
-    const row = button.closest('.entry-row');
-    if (!row) return;
-
-    const entry = row.querySelector('.lookup-custom-entry');
-    const showButton = row.querySelector('.lookup-show-other');
-    const input = row.querySelector('.lookup-other-input');
-
-    if (!entry || !showButton || !input) return;
-
-    const name = input.value.trim().replace(/\s+/g, ' ');
-
-    if (!name || name.length > 100) {
-        input.focus();
+    const hint = event.target.closest('.lookup-hint');
+    if (hint && hint.closest('.entry-row')) {
+        const p = lookupRowParts(hint);
+        lookupMode(p, true);
+        p.input.focus();
         return;
     }
 
-    input.value = name;
-    input.required = false;
-entry.hidden = true;
-entry.style.display = 'none';
-
-showButton.hidden = false;
-showButton.style.display = '';
-
-    // Display the added value outside the dropdown.
-    let result = row.querySelector('.lookup-custom-result');
-
-    if (!result) {
-        result = document.createElement('div');
-        result.className = 'lookup-custom-result';
-        showButton.after(result);
-    }
-
-    result.textContent = name;
 });
-
-
-// Allow Enter to confirm the value.
 document.addEventListener('keydown', function (event) {
-    if (event.key !== 'Enter') return;
-
-    const input = event.target.closest('.lookup-other-input');
-    if (!input) return;
-
-    event.preventDefault();
-
-    const row = input.closest('.entry-row');
-    const button = row?.querySelector('.lookup-confirm-other');
-
-    if (button) button.click();
+    if (event.key === 'Enter' && event.target.closest('.lookup-other-input')) event.preventDefault();
 });
 
 
-/* Add custom Skills. */
+/* Add custom skills: "Can't find your skill? Add it yourself" */
 (function () {
-    const showButton = document.getElementById('showOtherSkill');
-    const entry = document.getElementById('otherSkillEntry');
+    const hint = document.getElementById('skillHint');
+    const box = document.getElementById('skillBox');
     const input = document.getElementById('skillOtherInput');
     const addButton = document.getElementById('addOtherSkill');
     const select = document.getElementById('skillSelect');
+    const errorBox = document.getElementById('skillOtherError');
 
-    if (!showButton || !entry || !input || !addButton || !select) return;
+    if (!hint || !box || !input || !addButton || !select || !errorBox) return;
 
-    showButton.addEventListener('click', function () {
-        showButton.hidden = true;
-    showButton.style.display = 'none';
+    function showError(msg) { errorBox.textContent = msg; errorBox.style.display = 'block'; }
+    function clearError() { errorBox.style.display = 'none'; }
 
-    entry.hidden = false;
-    entry.style.display = 'flex';
+    const pick = document.getElementById('skillPick');
+    const back = document.getElementById('skillBack');
 
-    input.hidden = false;
-    input.focus();
-    });
+    // other = true: the user types a new skill. other = false: the user chooses from the list.
+    function setMode(other) {
+        pick.classList.toggle('hidden', other);
+        hint.classList.toggle('hidden', other);
+        box.classList.toggle('hidden', !other);
+        back.classList.toggle('hidden', !other);
+        if (!other) { input.value = ''; clearError(); }
+    }
+
+    hint.addEventListener('click', function () { setMode(true); input.focus(); });
+    back.addEventListener('click', function () { setMode(false); });
+
+    input.addEventListener('input', clearError);
 
     addButton.addEventListener('click', function () {
         const name = input.value.trim().replace(/\s+/g, ' ');
 
-        if (!name || name.length > 50) {
-            input.focus();
+        if (!name) { showError('Type the skill name first.'); input.focus(); return; }
+        if (name.length > 50) { showError('Maximum 50 characters.'); input.focus(); return; }
+
+        // already in the list: choose it from the list for the user (nothing to do if it was already chosen)
+        const listed = Array.from(select.options).find(function (option) {
+            return option.value && option.textContent.trim().toLowerCase() === name.toLowerCase();
+        });
+        if (listed) {
+            if (!listed.disabled) { select.value = listed.value; select.dispatchEvent(new Event('change', { bubbles: true })); }
+            setMode(false);
             return;
         }
 
-        const exists = Array.from(select.options).some(function (option) {
-            return option.textContent.trim().toLowerCase() === name.toLowerCase();
-        });
-
-        const alreadyAdded = Array.from(
-            document.querySelectorAll('input[name="skills_other[]"]')
-        ).some(function (item) {
+        // already typed before: nothing more to add
+        const alreadyAdded = Array.from(document.querySelectorAll('input[name="skills_other[]"]')).some(function (item) {
             return item.value.toLowerCase() === name.toLowerCase();
         });
-
-        if (exists || alreadyAdded) {
-            alert('This skill has already been added.');
-            input.focus();
-            return;
-        }
+        if (alreadyAdded) { setMode(false); return; }
 
         const hidden = document.createElement('input');
         hidden.type = 'hidden';
@@ -1465,30 +1478,24 @@ document.addEventListener('keydown', function (event) {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'chip-x';
-        remove.textContent = '×';
+        remove.innerHTML = '&times;';
+        remove.title = 'Remove';
         remove.setAttribute('aria-label', 'Remove ' + name);
-
-        remove.addEventListener('click', function () {
-            chip.remove();
-        });
+        remove.addEventListener('click', function () { chip.remove(); });
 
         chip.append(hidden, label, remove);
 
         let container = document.getElementById('customSkillsList');
-
         if (!container) {
             container = document.createElement('div');
             container.id = 'customSkillsList';
             container.className = 'chip-list';
-            entry.parentElement.after(container);
+            box.parentElement.after(container);
         }
-
         container.appendChild(chip);
 
-        input.value = '';
-        entry.hidden = true;
-showButton.hidden = true;  
-  });
+        setMode(false);
+    });
 
     input.addEventListener('keydown', function (event) {
         if (event.key === 'Enter') {
@@ -1497,6 +1504,7 @@ showButton.hidden = true;
         }
     });
 })();
+
 
 </script>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

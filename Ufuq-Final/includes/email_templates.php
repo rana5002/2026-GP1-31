@@ -213,3 +213,35 @@ HTML;
         'text'    => $text,
     ];
 }
+
+
+// 6) Password changed (sent after a change from the profile page). The button opens the reset page directly.
+function email_password_changed(string $name, string $changedAt, string $resetUrl, int $validMinutes = 60): array
+{
+    $n = email_h($name);
+    $t = email_h($changedAt);
+    $u = email_h($resetUrl);
+
+    $content = email_heading('Your password was changed') . <<<HTML
+<p style="margin:0 0 16px;font-size:15px;line-height:24px;">Hi {$n},</p>
+<p style="margin:0 0 20px;font-size:15px;line-height:24px;">The password of your Ufuq account was changed on <strong>{$t}</strong>.</p>
+<p style="margin:0 0 20px;font-size:15px;line-height:24px;">If this was you, you don&rsquo;t need to do anything.</p>
+<p style="margin:0 0 20px;font-size:15px;line-height:24px;">If this was <strong>not</strong> you, choose a new password right away:</p>
+HTML
+    . email_button('Reset my password', $resetUrl)
+    . <<<HTML
+<p style="margin:0 0 12px;font-size:14px;line-height:22px;color:#6A5B71;">This link expires in <strong>{$validMinutes} minutes</strong> and can be used only once. If it has expired, use &ldquo;Forgot password&rdquo; on the login page.</p>
+<p style="margin:0;font-size:13px;line-height:20px;color:#9C8FA8;">If the button doesn&rsquo;t work, copy this address into your browser:<br><span style="word-break:break-all;">{$u}</span></p>
+HTML;
+
+    $text = "Hi {$name},\n\nThe password of your Ufuq account was changed on {$changedAt}.\n\n"
+          . "If this was you, you don't need to do anything.\n"
+          . "If this was not you, choose a new password right away (the link is valid for {$validMinutes} minutes and can be used once):\n{$resetUrl}\n\n"
+          . "If the link has expired, use \"Forgot password\" on the login page.\n";
+
+    return [
+        'subject' => 'Your Ufuq password was changed',
+        'html'    => email_layout('Your password was changed', $content),
+        'text'    => $text,
+    ];
+}

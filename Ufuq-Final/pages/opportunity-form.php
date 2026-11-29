@@ -170,8 +170,10 @@ function opp_timeline_errors(array $dates, string $start, array $required): arra
 /* Searchable multi-select dropdown. Selected items are shown as chips below it. */
 function lookup_picker(string $name, string $placeholder, array $options, array $selectedIds, bool $invalid = false, bool $required = false, string $chipClass = ''): string
 {
+    $nounA = ['skills' => 'a skill', 'qualifications' => 'a qualification', 'experience' => 'an experience type'][$name] ?? 'a value';
+    $noun = ['skills' => 'skill', 'qualifications' => 'qualification', 'experience' => 'experience type'][$name] ?? 'value';
     ob_start(); ?>
-    <div class="lookup-picker" data-lookup-picker data-lookup-name="<?= e($name) ?>" data-placeholder="<?= e($placeholder) ?>" data-chip-class="<?= e($chipClass) ?>" <?= $required ? 'data-required' : '' ?>>
+    <div class="lookup-picker" data-lookup-picker data-lookup-name="<?= e($name) ?>" data-noun="<?= e($noun) ?>" data-placeholder="<?= e($placeholder) ?>" data-chip-class="<?= e($chipClass) ?>" <?= $required ? 'data-required' : '' ?>>
         <button type="button" class="form-control lookup-toggle <?= $invalid ? 'invalid' : '' ?>" aria-haspopup="listbox" aria-expanded="false">
             <span class="lookup-toggle-text"><?= e($placeholder) ?></span>
             <span class="lookup-caret" aria-hidden="true">&#9662;</span>
@@ -188,24 +190,19 @@ function lookup_picker(string $name, string $placeholder, array $options, array 
                 <div class="lookup-empty" hidden>No matches found</div>
             </div>
         </div>
-<div class="lookup-chips"></div>
 <div class="lookup-custom-add">
+    <button type="button" class="lookup-hint lookup-show-other">Can&rsquo;t find <?= e($nounA) ?>? <b>Click here to add it</b></button>
     <div class="lookup-custom-entry" hidden>
         <input type="text" class="form-control lookup-custom-input"
                maxlength="<?= $name === 'skills' ? 50 : 100 ?>"
-               placeholder="Enter another value"
+               placeholder="Type the <?= e($noun) ?>"
                autocomplete="off">
-
-        <button type="button" class="btn btn-ghost lookup-custom-button">
-            Add
-        </button>
+        <button type="button" class="btn btn-primary btn-sm lookup-custom-button">Add</button>
     </div>
-
-    <button type="button" class="btn btn-ghost lookup-show-other">
-        + Add Other
-    </button>
+    <div class="lookup-custom-error" hidden></div>
+    <button type="button" class="lookup-hint lookup-back-link" hidden>Back to the list</button>
 </div>
-<div class="lookup-custom-error" hidden></div>
+<div class="lookup-chips"></div>
     <?php
     return (string)ob_get_clean();
 }
@@ -1040,19 +1037,29 @@ document.querySelectorAll('[data-lookup-picker]').forEach(function (picker) {
     const input = picker.querySelector('.lookup-custom-input');
     const button = picker.querySelector('.lookup-custom-button');
     const showOther = picker.querySelector('.lookup-show-other');
+    const back = picker.querySelector('.lookup-back-link');
     const chips = picker.querySelector('.lookup-chips');
     const error = picker.querySelector('.lookup-custom-error');
 
-    if (!entry || !input || !button || !showOther || !chips) return;
+    if (!entry || !input || !button || !showOther || !back || !chips) return;
 
     const customFieldName = picker.dataset.lookupName + '_other[]';
+    const noun = picker.dataset.noun || 'value';
 
-    // Show the input only after clicking Add Other.
-    showOther.addEventListener('click', function () {
-        entry.hidden = false;
-        showOther.style.setProperty('display', 'none', 'important');
-        input.focus();
-    });
+    function showError(msg) { error.textContent = msg; error.hidden = false; }
+
+    // other = true: the user types a new value. other = false: the user chooses from the list.
+    function setMode(other) {
+        picker.classList.toggle('is-adding', other);
+        entry.hidden = !other;
+        showOther.hidden = other;
+        back.hidden = !other;
+        if (!other) { input.value = ''; error.hidden = true; }
+    }
+
+    showOther.addEventListener('click', function () { setMode(true); input.focus(); });
+    back.addEventListener('click', function () { setMode(false); });
+    input.addEventListener('input', function () { error.hidden = true; });
 
     // Add the custom value as a chip.
     button.addEventListener('click', function () {
@@ -1060,29 +1067,28 @@ document.querySelectorAll('[data-lookup-picker]').forEach(function (picker) {
         const name = input.value.trim().replace(/\s+/g, ' ');
         const max = Number(input.maxLength);
 
-        if (!name) {
-            input.focus();
+        if (!name) { showError('Type the ' + noun + ' first.'); input.focus(); return; }
+        if (name.length > max) { showError('Maximum ' + max + ' characters allowed.'); input.focus(); return; }
+        // already in the list: choose it from the list for the user (nothing to do if it was already chosen)
+        const listed = [...picker.querySelectorAll('input[type="checkbox"]')]
+            .find(box => box.dataset.label.toLowerCase() === name.toLowerCase());
+        if (listed) {
+            if (!listed.checked) {
+                listed.checked = true;
+                picker.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            setMode(false);
             return;
         }
 
-        if (name.length > max) {
-            error.textContent = 'Maximum ' + max + ' characters allowed.';
-            error.hidden = false;
-            return;
+        if (!/^\.?[\p{L}\p{N}][\p{L}\p{N}\s.&()+#'\/-]*$/u.test(name)) {
+            showError('Please use letters, numbers and common punctuation only.'); input.focus(); return;
         }
 
+        // already typed before: nothing more to add
         const duplicate = [...chips.querySelectorAll('[data-custom-value]')]
-            .some(chip =>
-                chip.dataset.customValue.toLowerCase() === name.toLowerCase()
-            );
-
-        if (duplicate) {
-            error.textContent = 'This value has already been added.';
-            error.hidden = false;
-            return;
-        }
-
-        error.hidden = true;
+            .some(chip => chip.dataset.customValue.toLowerCase() === name.toLowerCase());
+        if (duplicate) { setMode(false); return; }
 
         const chip = document.createElement('span');
         chip.className = 'lookup-chip';
@@ -1098,34 +1104,20 @@ document.querySelectorAll('[data-lookup-picker]').forEach(function (picker) {
 
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.textContent = '×';
+        remove.textContent = '\u00d7';
         remove.setAttribute('aria-label', 'Remove ' + name);
-
-        remove.addEventListener('click', function () {
-            chip.remove();
-        });
+        remove.addEventListener('click', function () { chip.remove(); });
 
         chip.append(hidden, label, remove);
         chips.appendChild(chip);
 
-        input.value = '';
-        entry.hidden = true;
-        showOther.style.removeProperty('display');
+        setMode(false);
     });
 
-    // Allow Enter to add the value.
+    // Enter adds the value, Escape goes back to the list.
     input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            button.click();
-        }
-
-        if (e.key === 'Escape') {
-            input.value = '';
-            entry.hidden = true;
-            showOther.hidden = false;
-            error.hidden = true;
-        }
+        if (e.key === 'Enter') { e.preventDefault(); button.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); setMode(false); }
     });
 });
 </script>

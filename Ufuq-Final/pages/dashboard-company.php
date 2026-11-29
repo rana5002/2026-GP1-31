@@ -236,6 +236,7 @@ if ($action === 'reopen_opportunity') {
 
             $stmt = $pdo->prepare('UPDATE member SET Password = ? WHERE MemberID = ?');
             $stmt->execute([password_hash($new, PASSWORD_DEFAULT), $companyId]);
+            session_stamp_save($pdo, $companyId);   // keep THIS browser logged in; other browsers are logged out
             send_password_changed_email($pdo, $companyId);
             company_redirect('profile', 'password');
         }

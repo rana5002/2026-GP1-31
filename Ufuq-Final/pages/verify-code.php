@@ -102,6 +102,8 @@ if ($view === '' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     session_regenerate_id(true);
                     $_SESSION['user_id'] = $id;
                     $_SESSION['role']    = 'User';
+                     session_stamp_save($pdo, (int) $id);   // remember the password this session started with
+
 
                     // Welcome email, sent once (right here, never at login). A failure must not block the new user.
                     try {
