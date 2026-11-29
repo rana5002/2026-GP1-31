@@ -41,14 +41,7 @@ function user_header(array $me, string $title, string $active): void {
         'history'     => ['Application History', 'application-history.php'],
     ];
 
-    /* IsRead is stored on the usernotification relationship table. */
-    $st = $pdo->prepare(
-        'SELECT COUNT(*)
-         FROM usernotification
-         WHERE UserID = ? AND IsRead = 0'
-    );
-    $st->execute([$me['UserID']]);
-    $unread = (int) $st->fetchColumn();
+    
 
     $firstName = $me['FirstName'] ?? '';
     $lastName  = $me['LastName'] ?? '';
