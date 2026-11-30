@@ -734,3 +734,20 @@
   @media(max-width:620px){.dashboard-hero{padding:30px 0}.dashboard-hero .hero-icon{width:60px;height:60px;border-radius:18px;font-size:1.6rem}}
   .form-banner{border:1px solid #f1c8cb;background:#fff3f3!important;color:#b82f3b!important;border-radius:10px!important;line-height:1.6}
   .page-content h2.opp-section-heading{margin:0 0 7px;color:#29243a;font-size:1.18rem;font-weight:750;letter-spacing:normal;line-height:1.5}
+
+/* "Can't find it? Click here to add it" for skills / qualifications / experience */
+#oppForm .lookup-custom-add{margin-top:8px}
+#oppForm .lookup-hint{background:none;border:0;padding:0;cursor:pointer;font:inherit;font-size:.85rem;font-weight:700;color:var(--admin-purple)}
+#oppForm .lookup-hint:has(b){font-weight:400}
+#oppForm .lookup-hint b{font-weight:700}
+#oppForm .lookup-hint:hover{text-decoration:underline}
+#oppForm .lookup-custom-entry{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:10px}
+#oppForm .lookup-custom-entry .form-control{width:100%}
+#oppForm .lookup-custom-entry .btn{min-width:85px}
+#oppForm .lookup-custom-error{color:#c43643;font-size:.84rem;line-height:1.5;margin-top:10px}
+#oppForm .lookup-back-link{display:block;margin-top:10px}
+#oppForm .lookup-picker.is-adding .lookup-toggle,
+#oppForm .lookup-picker.is-adding .lookup-panel{display:none!important}
+#oppForm .lookup-chips:not(:empty){margin-bottom:8px}
+#oppForm .lookup-back-link[hidden],#oppForm .lookup-custom-entry[hidden],#oppForm .lookup-custom-error[hidden],#oppForm .lookup-hint[hidden]{display:none!important}
+#oppForm .lookup-search[hidden]{display:none!important}

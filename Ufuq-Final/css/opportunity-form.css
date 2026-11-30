@@ -430,3 +430,4 @@ main{background:#faf6ef;
 #oppForm .lookup-picker.is-adding .lookup-toggle,
 #oppForm .lookup-picker.is-adding .lookup-panel{display:none!important}
 #oppForm .lookup-chips:not(:empty){margin-bottom:8px}
+#oppForm .lookup-search[hidden]{display:none!important}

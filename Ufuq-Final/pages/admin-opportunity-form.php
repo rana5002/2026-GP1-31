@@ -4,6 +4,7 @@ require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/user-layout.php';
 require __DIR__ . '/auth.php';
 require_once __DIR__ . '/../includes/lists.php';
+require_once __DIR__ . '/../includes/lookup_manager.php';
 
 $adminId = require_admin();
 
@@ -93,6 +94,28 @@ function opp_posted_ids($value, array $options, bool &$invalid): array
     }
 
     return array_values($ids);
+}
+
+/*
+  Validate custom names submitted by the admin.
+ */
+function opp_posted_names( $value, string $type,int $maxItems,bool &$invalid): array {
+    $invalid = false;
+    if (!is_array($value)) {
+        $invalid = true;
+        return [];}
+    if (count($value) > $maxItems) {
+        $invalid = true;
+        return []; }
+    $names = [];
+    foreach ($value as $item) {
+        try {
+            $name = lookup_clean_name($type, $item);
+            $key = mb_strtolower($name, 'UTF-8');
+            $names[$key] = $name;
+        } catch (Throwable $ex) {
+            $invalid = true;  }}
+    return array_values($names);
 }
 
 function opp_selected_ids(PDO $pdo, string $linkTable, string $idCol, int $opportunityId): array
@@ -189,8 +212,10 @@ function opp_timeline_errors(array $dates, string $start, array $required): arra
 /* Searchable multi-select dropdown. Selected items are shown as chips below it. */
 function lookup_picker(string $name, string $placeholder, array $options, array $selectedIds, bool $invalid = false, bool $required = false, string $chipClass = ''): string
 {
+    $nounA = ['skills' => 'a skill', 'qualifications' => 'a qualification', 'experience' => 'an experience type'][$name] ?? 'a value';
+    $noun = ['skills' => 'skill', 'qualifications' => 'qualification', 'experience' => 'experience type'][$name] ?? 'value';
     ob_start(); ?>
-    <div class="lookup-picker" data-lookup-picker data-placeholder="<?= e($placeholder) ?>" data-chip-class="<?= e($chipClass) ?>" <?= $required ? 'data-required' : '' ?>>
+    <div class="lookup-picker" data-lookup-picker data-lookup-name="<?= e($name) ?>" data-noun="<?= e($noun) ?>" data-placeholder="<?= e($placeholder) ?>" data-chip-class="<?= e($chipClass) ?>" <?= $required ? 'data-required' : '' ?>>
         <button type="button" class="form-control lookup-toggle <?= $invalid ? 'invalid' : '' ?>" aria-haspopup="listbox" aria-expanded="false">
             <span class="lookup-toggle-text"><?= e($placeholder) ?></span>
             <span class="lookup-caret" aria-hidden="true">&#9662;</span>
@@ -207,7 +232,19 @@ function lookup_picker(string $name, string $placeholder, array $options, array 
                 <div class="lookup-empty" hidden>No matches found</div>
             </div>
         </div>
-        <div class="lookup-chips"></div>
+<div class="lookup-custom-add">
+    <button type="button" class="lookup-hint lookup-show-other">Can&rsquo;t find <?= e($nounA) ?>? <b>Click here to add it</b></button>
+    <div class="lookup-custom-entry" hidden>
+        <input type="text" class="form-control lookup-custom-input"
+               maxlength="<?= $name === 'skills' ? 50 : 100 ?>"
+               placeholder="Type the <?= e($noun) ?>"
+               autocomplete="off">
+        <button type="button" class="btn btn-primary btn-sm lookup-custom-button">Add</button>
+    </div>
+    <div class="lookup-custom-error" hidden></div>
+    <button type="button" class="lookup-hint lookup-back-link" hidden>Back to the list</button>
+</div>
+<div class="lookup-chips"></div>
     </div>
     <?php
     return (string)ob_get_clean();
@@ -276,6 +313,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $skillIds = opp_posted_ids($_POST['skills'] ?? [], $skillOptions, $badSkill);
     $qualificationIds = opp_posted_ids($_POST['qualifications'] ?? [], $qualificationOptions, $badQualification);
     $experienceIds = opp_posted_ids($_POST['experience'] ?? [], $experienceOptions, $badExperience);
+    $badSkillOther = $badQualificationOther = $badExperienceOther = false;
+    $skillOther = opp_posted_names($_POST['skills_other'] ?? [], 'skill', 30, $badSkillOther);
+    $qualificationOther = opp_posted_names($_POST['qualifications_other'] ?? [], 'qualification', 20, $badQualificationOther);
+    $experienceOther = opp_posted_names($_POST['experience_other'] ?? [], 'experience', 20, $badExperienceOther);
 
     /* Validate required opportunity fields. */
     foreach ([
@@ -323,19 +364,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     /* Skills are required; qualifications and experience are optional. */
-    if ($badSkill) {
-        $errors['skills'] = 'Please select skills from the list.';
-    } elseif (!$skillIds) {
+    if ($badSkill || $badSkillOther) {
+        $errors['skills'] = 'Please select or enter valid skills.';
+    } elseif (!$skillIds && !$skillOther) {
         $errors['skills'] = 'This field is required.';
         $requiredEmpty = true;
     }
 
-    if ($badQualification) {
-        $errors['qualifications'] = 'Please select qualifications from the list.';
+    if ($badQualification || $badQualificationOther) {
+        $errors['qualifications'] = 'Please select or enter valid qualifications.';
     }
 
-    if ($badExperience) {
-        $errors['experience'] = 'Please select experience from the list.';
+    if ($badExperience || $badExperienceOther) {
+        $errors['experience'] = 'Please select or enter valid experience types.';
     }
 
     if (
@@ -471,6 +512,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 $oppId = (int)$pdo->lastInsertId();
             }
+
+            /* Typed values: an existing name reuses its ID, a new name is added (same transaction). */
+            $skillIds = array_values(array_unique(array_merge($skillIds, lookup_resolve_names($pdo, 'skill', $skillOther, 30))));
+            $qualificationIds = array_values(array_unique(array_merge($qualificationIds, lookup_resolve_names($pdo, 'qualification', $qualificationOther, 20))));
+            $experienceIds = array_values(array_unique(array_merge($experienceIds, lookup_resolve_names($pdo, 'experience', $experienceOther, 20))));
 
             /* Re-link skills / qualifications / experience.
                Only the link rows are replaced; the shared lookup rows stay. */
@@ -647,7 +693,7 @@ admin_header(
         <label class="form-label icon-label" for="type">
           <?= icon('training') ?> Opportunity Type <span class="req">*</span>
         </label>
-        <select id="type" name="type" required
+        <select id="type" name="type" required data-search data-nosearch
                 class="form-control <?= inv($errors, 'type') ?>">
           <option value="">Select type</option>
           <?php foreach (OPPORTUNITY_TYPES as $t): ?>
@@ -715,7 +761,7 @@ admin_header(
         <label class="form-label icon-label" for="price_status">
           <?= icon('goal') ?> Price Status
         </label>
-        <select id="price_status" name="price_status"
+        <select id="price_status" name="price_status" data-search data-nosearch
                 class="form-control <?= inv($errors, 'price_status') ?>">
           <?php foreach (['Paid', 'Free', 'Unknown'] as $ps): ?>
             <option value="<?= e($ps) ?>"
@@ -861,7 +907,7 @@ admin_header(
     const empty = picker.querySelector('.lookup-empty');
   
     function render() {
-      chips.replaceChildren();
+      chips.querySelectorAll('.lookup-chip:not([data-custom-value])').forEach(function (c) { c.remove(); });
       let count = 0;
       boxes.forEach(function (box) {
         if (!box.checked) return;
@@ -937,6 +983,7 @@ admin_header(
     const text = box.querySelector('.lookup-toggle-text');
     const panel = box.querySelector('.lookup-panel');
     const search = box.querySelector('.lookup-search');
+    if (select.hasAttribute('data-nosearch')) { search.hidden = true; box.querySelector('.lookup-list').style.marginTop = '0'; }   // short list: same box, no search field
     const list = box.querySelector('.lookup-list');
     const empty = box.querySelector('.lookup-empty');
     const placeholder = (select.options[0] && select.options[0].value === '') ? select.options[0].textContent : 'Select...';
@@ -1232,7 +1279,7 @@ admin_header(
 
     /* At least one skill must be selected. */
     const skillsPicker = document.querySelector("[data-lookup-picker][data-required]");
-    if (skillsPicker && !skillsPicker.querySelector("input:checked")) {
+    if (skillsPicker && !skillsPicker.querySelector("input:checked") && !skillsPicker.querySelector('input[name="skills_other[]"]')) {
       emptyRequired = true;
       skillsPicker.querySelector(".lookup-toggle").classList.add("invalid");
       if (!firstInvalid) {
@@ -1303,6 +1350,97 @@ admin_header(
       (firstInvalid._searchToggle || firstInvalid).focus();
     }
   });
+
+/* Add custom lookup values as removable chips. */
+document.querySelectorAll('[data-lookup-picker]').forEach(function (picker) {
+
+    const entry = picker.querySelector('.lookup-custom-entry');
+    const input = picker.querySelector('.lookup-custom-input');
+    const button = picker.querySelector('.lookup-custom-button');
+    const showOther = picker.querySelector('.lookup-show-other');
+    const back = picker.querySelector('.lookup-back-link');
+    const chips = picker.querySelector('.lookup-chips');
+    const error = picker.querySelector('.lookup-custom-error');
+
+    if (!entry || !input || !button || !showOther || !back || !chips) return;
+
+    const customFieldName = picker.dataset.lookupName + '_other[]';
+    const noun = picker.dataset.noun || 'value';
+
+    function showError(msg) { error.textContent = msg; error.hidden = false; }
+
+    // other = true: the user types a new value. other = false: the user chooses from the list.
+    function setMode(other) {
+        picker.classList.toggle('is-adding', other);
+        entry.hidden = !other;
+        showOther.hidden = other;
+        back.hidden = !other;
+        if (!other) { input.value = ''; error.hidden = true; }
+    }
+
+    showOther.addEventListener('click', function () { setMode(true); input.focus(); });
+    back.addEventListener('click', function () { setMode(false); });
+    input.addEventListener('input', function () { error.hidden = true; });
+
+    // Add the custom value as a chip.
+    button.addEventListener('click', function () {
+
+        const name = input.value.trim().replace(/\s+/g, ' ');
+        const max = Number(input.maxLength);
+
+        if (!name) { showError('Type the ' + noun + ' first.'); input.focus(); return; }
+        if (name.length > max) { showError('Maximum ' + max + ' characters allowed.'); input.focus(); return; }
+        // already in the list: choose it from the list for the user (nothing to do if it was already chosen)
+        const listed = [...picker.querySelectorAll('input[type="checkbox"]')]
+            .find(box => box.dataset.label.toLowerCase() === name.toLowerCase());
+        if (listed) {
+            if (!listed.checked) {
+                listed.checked = true;
+                picker.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            setMode(false);
+            return;
+        }
+
+        if (!/^\.?[\p{L}\p{N}][\p{L}\p{N}\s.&()+#'\/-]*$/u.test(name)) {
+            showError('Please use letters, numbers and common punctuation only.'); input.focus(); return;
+        }
+
+        // already typed before: nothing more to add
+        const duplicate = [...chips.querySelectorAll('[data-custom-value]')]
+            .some(chip => chip.dataset.customValue.toLowerCase() === name.toLowerCase());
+        if (duplicate) { setMode(false); return; }
+
+        const chip = document.createElement('span');
+        chip.className = 'lookup-chip';
+        chip.dataset.customValue = name;
+
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = customFieldName;
+        hidden.value = name;
+
+        const label = document.createElement('span');
+        label.textContent = name;
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '\u00d7';
+        remove.setAttribute('aria-label', 'Remove ' + name);
+        remove.addEventListener('click', function () { chip.remove(); });
+
+        chip.append(hidden, label, remove);
+        chips.appendChild(chip);
+
+        setMode(false);
+    });
+
+    // Enter adds the value, Escape goes back to the list.
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); button.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); setMode(false); }
+    });
+});
 </script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
