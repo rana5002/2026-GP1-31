@@ -1150,8 +1150,8 @@
 .search-select-option input{width:16px;
     height:16px;
     flex-shrink:0;
-    margin:0;a
-    ccent-color:#39265f;
+    margin:0;
+    accent-color:#39265f;
     cursor:pointer}
 .search-select-empty{padding:10px 8px;
     color:#8a8396;

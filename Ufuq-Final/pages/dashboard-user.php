@@ -8,11 +8,15 @@ require __DIR__ . '/auth.php';
 require_once __DIR__ . '/../includes/lists.php';
 require_once __DIR__ . '/../includes/recommendations.php';
 require_once __DIR__ . '/../includes/lookup_manager.php';
+require_once __DIR__ . '/../includes/confirm-modal.php';
 
 $uid = require_user();
 
 /* Allowed values (must match the CHECK constraints in the database) */
 const PROFILE_DEGREES      = ['High School', 'Diploma', "Bachelor's Degree", "Master's Degree", 'Doctoral Degree'];
+
+const PROFILE_PHONE_USER = '/^05[0-9]{8}$/';
+const PROFILE_MAX_NAME   = 30;
 
 function profile_escape($value): string
 {
@@ -100,26 +104,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         if ($action === 'contact') {
-            $phone = trim($_POST['Phone'] ?? '');
-            $email = trim($_POST['Email'] ?? '');
-            $dob = trim($_POST['DateOfBirth'] ?? '');
+            $phone  = trim($_POST['Phone'] ?? '');
+            $email  = trim($_POST['Email'] ?? '');
+            $dob    = trim($_POST['DateOfBirth'] ?? '');
             $gender = $_POST['Gender'] ?? '';
 
-            if ($phone === '') throw new FieldError('contactForm', 'Phone', 'This field is required.');
-            if ($email === '') throw new FieldError('contactForm', 'Email', 'This field is required.');
-            if ($dob === '') throw new FieldError('contactForm', 'DateOfBirth', 'This field is required.');
+            if ($phone === '')  throw new FieldError('contactForm', 'Phone', 'This field is required.');
+            if ($email === '')  throw new FieldError('contactForm', 'Email', 'This field is required.');
+            if ($dob === '')    throw new FieldError('contactForm', 'DateOfBirth', 'This field is required.');
             if ($gender === '') throw new FieldError('contactForm', 'Gender', 'This field is required.');
-            if (strlen($phone) > 15 || !preg_match('/^\+?[0-9]{8,15}$/', $phone)) {
-                throw new FieldError('contactForm', 'Phone', 'Please enter a valid phone number.');
+
+            if (strlen($phone) > 10 || !preg_match(PROFILE_PHONE_USER, $phone)) {
+                throw new FieldError('contactForm', 'Phone', 'Phone number must start with 05 and be 10 digits (e.g. 05XXXXXXXX).');
             }
             if (strlen($email) > 100 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 throw new FieldError('contactForm', 'Email', 'Please enter a valid email address.');
             }
             if (!in_array($gender, ['M', 'F'], true)) {
                 throw new FieldError('contactForm', 'Gender', 'Please select your gender.');
-            }
-            if ($dob === '') {
-                throw new FieldError('contactForm', 'DateOfBirth', 'Please enter your date of birth.');
             }
 
             $birthDate = profile_valid_date($dob);
@@ -174,13 +176,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($action === 'name') {
-            $firstName = trim($_POST['FirstName'] ?? '');
-            $lastName = trim($_POST['LastName'] ?? '');
+            $firstName = preg_replace('/\s+/u', ' ', trim($_POST['FirstName'] ?? ''));
+            $lastName  = preg_replace('/\s+/u', ' ', trim($_POST['LastName'] ?? ''));
             if ($firstName === '') throw new FieldError('nameForm', 'FirstName', 'This field is required.');
-            if ($lastName === '') throw new FieldError('nameForm', 'LastName', 'This field is required.');
-            if (mb_strlen($firstName) > 30 || mb_strlen($lastName) > 30) {
-                throw new FieldError('nameForm', 'FirstName', 'First name and last name must be 30 characters or fewer.');
-            }
+            if ($lastName === '')  throw new FieldError('nameForm', 'LastName', 'This field is required.');
+            if (mb_strlen($firstName) > PROFILE_MAX_NAME) {
+                throw new FieldError('nameForm', 'FirstName', 'Maximum ' . PROFILE_MAX_NAME . ' characters.');}
+            if (mb_strlen($lastName) > PROFILE_MAX_NAME) {
+                throw new FieldError('nameForm', 'LastName', 'Maximum ' . PROFILE_MAX_NAME . ' characters.');}
+            if (!preg_match('/^[\p{L}\s\'-]+$/u', $firstName)) {
+                throw new FieldError('nameForm', 'FirstName', 'Please use letters only.');}
+            if (!preg_match('/^[\p{L}\s\'-]+$/u', $lastName)) {
+                throw new FieldError('nameForm', 'LastName', 'Please use letters only.');}
+
             $stmt = $pdo->prepare('UPDATE `user` SET FirstName = ?, LastName = ? WHERE UserID = ?');
             $stmt->execute([$firstName, $lastName, $uid]);
             profile_flash('success', 'Name updated successfully.');
@@ -245,6 +253,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'delete_study') {
             $fieldId = (int)($_POST['FieldID'] ?? 0);
+
+            $countStmt = $pdo->prepare('SELECT COUNT(*) FROM userstudy WHERE UserID = ?');
+            $countStmt->execute([$uid]);
+            if ((int)$countStmt->fetchColumn() <= 1) {
+                throw new RuntimeException('You must keep at least one study on your profile.');
+            }
+
             $stmt = $pdo->prepare('DELETE FROM userstudy WHERE FieldID = ? AND UserID = ?');
             $stmt->execute([$fieldId, $uid]);
             profile_flash('success', 'Study removed from your profile.');
@@ -722,11 +737,11 @@ user_header($me, 'My Profile', '');
                 <div class="profile-view-grid">
                     <div class="form-group">
                         <label class="form-label" for="FirstName">First Name</label>
-                        <input class="form-control" id="FirstName" name="FirstName" required maxlength="30" value="<?= profile_escape($me['FirstName']) ?>">
+                        <input class="form-control" id="FirstName" name="FirstName" data-check="name" required maxlength="30" value="<?= profile_escape($me['FirstName']) ?>">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="LastName">Last Name</label>
-                        <input class="form-control" id="LastName" name="LastName" required maxlength="30" value="<?= profile_escape($me['LastName']) ?>">
+                        <input class="form-control" id="LastName" name="LastName" data-check="name" required maxlength="30" value="<?= profile_escape($me['LastName']) ?>">
                     </div>
                 </div>
                 <div class="profile-form-actions">
@@ -755,7 +770,7 @@ user_header($me, 'My Profile', '');
                     <div class="profile-view-grid">
                         <div class="form-group">
                             <label class="form-label" for="Phone">Phone Number</label>
-                            <input class="form-control" id="Phone" name="Phone" type="tel" required maxlength="15" pattern="\+?[0-9]{8,15}" value="<?= profile_escape($me['Phone']) ?>">
+                            <input class="form-control" id="Phone" name="Phone" type="tel" inputmode="numeric" maxlength="10" pattern="05[0-9]{8}" placeholder="05XXXXXXXX" required value="<?= profile_escape($me['Phone']) ?>">
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="Email">Email Address</label>
@@ -854,15 +869,22 @@ user_header($me, 'My Profile', '');
                     <div class="profile-record-subtitle">
                         <?= profile_escape($study['UniversityName']) ?> · <?= (int)$study['GraduationYear'] ?>
                     </div>
-                    <div class="profile-record-actions">
-                        <form method="post" onsubmit="return confirm('Remove this study from your profile?')">
-<input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-                            <input type="hidden" name="action" value="delete_study">
-                            <input type="hidden" name="FieldID" value="<?= (int)$study['FieldID'] ?>">
-                            <button class="profile-danger-btn" type="submit"><?= icon('delete', 14) ?> Remove</button>                          </form>
-                    </div>
+                    <?php if (count($studies) > 1): ?>
+                        <div class="profile-record-actions">
+                            <button
+                                type="button"
+                                class="profile-danger-btn"
+                                onclick="openConfirmModal('removeStudyModal', <?= (int)$study['FieldID'] ?>)"
+                            ><?= icon('delete', 14) ?> Remove</button>
+                        </div>
+                    <?php endif; ?>
                 </div>
             <?php endforeach; endif; ?>
+
+            <?php if (count($studies) <= 1): ?>
+                <p class="study-min-note">You can't delete this study — at least one study is required on your profile.</p>
+            <?php endif; ?>
+
 
             <div id="studyForm" class="profile-inline-form profile-hidden">
                 <form method="post" class="profile-form" data-validate>
@@ -931,12 +953,11 @@ user_header($me, 'My Profile', '');
                         <?php if ($durationText !== ''): ?> · <?= profile_escape($durationText) ?><?php endif; ?>
                     </div>
                     <div class="profile-record-actions">
-                        <form method="post" onsubmit="return confirm('Remove this experience from your profile?')">
-<input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-                            <input type="hidden" name="action" value="delete_experience">
-                            <input type="hidden" name="UserExperienceID" value="<?= (int)$experience['UserExperienceID'] ?>">   
-                         <button class="profile-danger-btn" type="submit"><?= icon('delete', 14) ?> Remove</button>
-                        </form>
+                        <button
+                            type="button"
+                            class="profile-danger-btn"
+                            onclick="openConfirmModal('removeExperienceModal', <?= (int)$experience['UserExperienceID'] ?>)"
+                        ><?= icon('delete', 14) ?> Remove</button>
                     </div>
                 </div>
             <?php endforeach; endif; ?>
@@ -1035,13 +1056,12 @@ user_header($me, 'My Profile', '');
                         <?php if (!empty($qualification['YearObtained'])): ?> · <?= (int)$qualification['YearObtained'] ?><?php endif; ?>
                         <?php if (!empty($qualification['Duration'])): ?> · <?= (int)$qualification['Duration'] ?> month(s)<?php endif; ?>
                     </div>
-                    <div class="profile-record-actions">
-                        <form method="post" onsubmit="return confirm('Remove this qualification from your profile?')">
-<input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-                            <input type="hidden" name="action" value="delete_qualification">
-                            <input type="hidden" name="UserQualificationID" value="<?= (int)$qualification['UserQualificationID'] ?>">
-                            <button class="profile-danger-btn" type="submit"><?= icon('delete', 14) ?> Remove</button>
-                        </form>
+                   <div class="profile-record-actions">
+                        <button
+                            type="button"
+                            class="profile-danger-btn"
+                            onclick="openConfirmModal('removeQualificationModal', <?= (int)$qualification['UserQualificationID'] ?>)"
+                        ><?= icon('delete', 14) ?> Remove</button>
                     </div>
                 </div>
             <?php endforeach; endif; ?>
@@ -1168,8 +1188,93 @@ user_header($me, 'My Profile', '');
         </section>
     </div>
 </div>
+<?php
+confirm_modal([
+    'id'            => 'removeStudyModal',
+    'title'         => 'Remove Study?',
+    'message'       => 'Are you sure you want to remove this study from your profile?',
+    'confirm_label' => 'Yes, Remove',
+    'icon'          => 'trash',
+    'variant'       => 'danger',
+    'fields'        => [
+        'action' => 'delete_study',
+        'csrf'   => csrf_token(),
+    ],
+    'id_field'      => 'FieldID',
+    ]);
+    confirm_modal([
+    'id'            => 'removeExperienceModal',
+    'title'         => 'Remove Experience?',
+    'message'       => 'Are you sure you want to remove this experience from your profile?',
+    'confirm_label' => 'Yes, Remove',
+    'icon'          => 'trash',
+    'variant'       => 'danger',
+    'fields'        => [
+        'action' => 'delete_experience',
+        'csrf'   => csrf_token(),
+    ],
+    'id_field'      => 'UserExperienceID',
+]);
 
+confirm_modal([
+    'id'            => 'removeQualificationModal',
+    'title'         => 'Remove Qualification?',
+    'message'       => 'Are you sure you want to remove this qualification from your profile?',
+    'confirm_label' => 'Yes, Remove',
+    'icon'          => 'trash',
+    'variant'       => 'danger',
+    'fields'        => [
+        'action' => 'delete_qualification',
+        'csrf'   => csrf_token(),
+    ],
+    'id_field'      => 'UserQualificationID',
+]);
+?>
+<style>.pw-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pw-wrap .form-control {
+    width: 100%;
+    padding-right: 40px;
+}
+
+.pw-eye {
+    position: absolute;
+    right: 10px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    color: inherit;
+}
+
+.pw-eye svg {
+    width: 18px;
+    height: 18px;
+}
+
+.pw-eye .eye-off {
+    display: none;
+}
+
+.pw-eye.shown .eye-on {
+    display: none;
+}
+
+.pw-eye.shown .eye-off {
+    display: inline;
+}
+</style>
 <script>
+    const DASH_PHONE_USER_RE = /^05\d{8}$/;
+    const DASH_NAME_RE = /^[\p{L}\s'-]+$/u;
+
 /* Toast: slides down, stays for a few seconds, then slides up and is removed. */
 (function () {
     const toast = document.getElementById('successToast');
@@ -1390,6 +1495,38 @@ function lookupResetAll() {
         sg._setMode(false);
     }
 }
+(function () {
+    const DASH_EYE =
+        '<svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+        '<svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.9 10.9 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 5c7 0 11 7 11 7a19.7 19.7 0 0 1-3.17 4.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+
+    function addDashEye(input) {
+        if (!input || input.dataset.eye) return;
+        input.dataset.eye = '1';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'pw-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pw-eye';
+        btn.setAttribute('aria-label', 'Show password');
+        btn.innerHTML = DASH_EYE;
+
+        btn.addEventListener('click', function () {
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.classList.toggle('shown', show);
+            btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+
+        wrap.appendChild(btn);
+    }
+
+    document.querySelectorAll('#passwordForm input[type="password"]').forEach(addDashEye);
+})();
 document.querySelectorAll('[data-lookup-group]').forEach(function (group) {
     const p = lookupParts(group);
     if (!p.select || !p.flag || !p.hint || !p.box || !p.back) return;
@@ -1475,6 +1612,12 @@ function checkField(el) {
     if (rule.after) {
         const start = document.getElementById(rule.after);
         if (start && start.value && v < start.value) return rule.afterMsg;
+    }
+    if (el.id === 'Phone' && !DASH_PHONE_USER_RE.test(v)) {
+        return 'Phone number must start with 05 and be 10 digits (e.g. 05XXXXXXXX).';
+    }
+    if ((el.id === 'FirstName' || el.id === 'LastName') && !DASH_NAME_RE.test(v)) {
+        return 'Please use letters only.';
     }
     return '';
 }
@@ -1817,6 +1960,22 @@ function toggleProfileForm(id) {
         if (e.key === 'Escape') { e.preventDefault(); setMode(false); }
     });
 })();
+
+
+const dashPhoneInput = document.getElementById('Phone');
+if (dashPhoneInput) {
+    dashPhoneInput.addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 10);
+    });
+}
+
+['FirstName', 'LastName'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', function () {
+        if (this.value.length > 30) this.value = this.value.slice(0, 30);
+    });
+});
 </script>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

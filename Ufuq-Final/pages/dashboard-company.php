@@ -592,6 +592,70 @@ $heroTitles = [
 <link rel="stylesheet" href="../css/layout.css">
 <link rel="stylesheet" href="../css/icons.css">
 <link rel="stylesheet" href="../css/dashboard-company.css">
+<style>
+.company-dashboard .profile-form .pw-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.company-dashboard .profile-form .pw-wrap .form-control {
+    width: 100%;
+    padding-right: 42px;
+    padding-inline-end: 42px;
+}
+
+.company-dashboard .profile-form .pw-eye {
+    position: absolute;
+    right: 10px;
+    inset-inline-end: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    background: transparent;
+    border: 0;
+    padding: 4px;
+    margin: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--c-muted, #777184);
+}
+
+.company-dashboard .profile-form .pw-eye:hover,
+.company-dashboard .profile-form .pw-eye:focus-visible {
+    color: var(--c-purple, #39265f);
+}
+
+.company-dashboard .profile-form .pw-eye svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.company-dashboard .profile-form .pw-eye .eye-off {
+    display: none;
+}
+
+.company-dashboard .profile-form .pw-eye.shown .eye-on {
+    display: none;
+}
+
+.company-dashboard .profile-form .pw-eye.shown .eye-off {
+    display: block;
+}
+
+.company-dashboard .field-error:empty {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    height: 0 !important;
+}
+</style>
 </head>
 <body>
 
@@ -1028,9 +1092,42 @@ $heroTitles = [
           <form method="post" class="profile-form" data-validate>
             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="action" value="change_password"><input type="hidden" name="tab" value="profile">
             <div class="profile-view-grid">
-              <div class="form-group"><label class="form-label" for="current_password">Current Password</label><input class="form-control" type="password" id="current_password" name="current_password" required autocomplete="current-password"></div>
-              <div class="form-group"><label class="form-label" for="new_password">New Password</label><input class="form-control" type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password"><small class="company-help">At least 8 characters, including an uppercase and a lowercase letter.</small></div>
-              
+              <div class="form-group">
+                <label class="form-label" for="current_password">Current Password</label>
+                <div class="pw-wrap">
+                  <input class="form-control" type="password" id="current_password" name="current_password" required autocomplete="current-password">
+                  <button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" data-pw-toggle="current_password">
+                    <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" for="new_password">New Password</label>
+                <div class="pw-wrap">
+                  <input class="form-control" type="password" id="new_password" name="new_password" required minlength="8" autocomplete="new-password">
+                  <button type="button" class="pw-eye" aria-label="Show password" aria-pressed="false" data-pw-toggle="new_password">
+                    <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                      <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                      <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                  </button>
+                </div>
+                <small class="company-help">At least 8 characters, including an uppercase and a lowercase letter.</small>
+              </div>
             </div>
             <div class="profile-form-actions"><button class="btn btn-primary btn-sm" type="submit">Save Changes</button><button class="btn btn-ghost btn-sm" type="button" onclick="toggleProfileForm('passwordForm')">Cancel</button></div>
           </form>
@@ -1091,7 +1188,6 @@ $heroTitles = [
 </main>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
-
 <script>
 /* Toast: slides down, stays for a few seconds, then slides up and is removed. */
 (function () {
@@ -1311,7 +1407,11 @@ function checkField(el) {
     const v = (el.value || '').trim();
     if (el.required && v === '') return 'This field is required.';
     if (v === '') return '';
-    if (el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return 'Please enter a valid email address.';
+    if (el.type === 'email') {
+        if (v.length > 100 || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) || v.includes('..')) {
+            return 'Please enter a valid email address.';
+        }
+    }
     if (el.type === 'url') {
         try { if (!/^https?:$/.test(new URL(v).protocol)) return 'Please enter a valid website URL.'; }
         catch (_e) { return 'Please enter a valid website URL.'; }
@@ -1334,6 +1434,31 @@ function checkField(el) {
     }
     return '';
 }
+
+function applyServerFieldError() {
+    const serverError = <?= json_encode($fieldError, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+    if (!serverError) return;
+    const panel = document.getElementById(serverError.form);
+    if (panel && panel.classList.contains('profile-hidden')) {
+        if (serverError.field === 'pictureInput' || serverError.field === 'logoInput') panel.classList.remove('profile-hidden');
+        else toggleProfileForm(serverError.form);
+    }
+    Object.keys(serverError.old || {}).forEach(function (name) {
+        const el = panel ? panel.querySelector('[name="' + name + '"]') : null;
+        if (el && ['file', 'password', 'checkbox'].indexOf(el.type) === -1) {
+            el.value = serverError.old[name];
+            if (el.tagName === 'SELECT') el.dispatchEvent(new Event('change'));
+        }
+    });
+    const field = document.getElementById(serverError.field);
+    if (field) {
+        setFieldError(field, serverError.message);
+        if (field.type !== 'file') (field._searchToggle || field).focus();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', applyServerFieldError);
+document.addEventListener('ufuq:page-loaded', applyServerFieldError);
 
 document.querySelectorAll('form[data-validate]').forEach(function (form) {
     form.noValidate = true;
@@ -1518,6 +1643,18 @@ document.querySelectorAll('[data-lookup-box]').forEach(function (field) {
   }
   field.addEventListener('change', updateCount);
   updateCount();
+});
+document.querySelectorAll('[data-pw-toggle]').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    const input = document.getElementById(btn.getAttribute('data-pw-toggle'));
+    if (!input) return;
+
+    const isShown = input.type === 'text';
+    input.type = isShown ? 'password' : 'text';
+    btn.classList.toggle('shown', !isShown);
+    btn.setAttribute('aria-pressed', String(!isShown));
+    btn.setAttribute('aria-label', isShown ? 'Show password' : 'Hide password');
+  });
 });
 </script>
 </body>
