@@ -132,6 +132,18 @@ if (!$opp) {
     http_response_code(404);
 }
 
+/* Calculate opportunity status before POST handling (reviews depend on $isClosed). */
+$status = $opp['Status'] ?? 'Not specified';
+$deadline = $opp['ApplicationDeadLine'] ?? null;
+$openDate = $opp['ApplicationOpenDate'] ?? null;
+
+$isOpen = detail_is_open($status, $deadline, $openDate);
+$notOpenYet = strcasecmp(trim((string) $status), 'Closed') !== 0
+    && !(!empty($deadline) && $deadline !== '0000-00-00' && (string) $deadline < date('Y-m-d'))
+    && detail_not_open_yet($openDate);
+$displayStatus = $isOpen ? 'Open' : ($notOpenYet ? 'Upcoming' : 'Closed');
+$isClosed = $displayStatus === 'Closed';
+
 /* ---------- Count the view (once per session for each opportunity) ---------- */
 if ($opp && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $viewedKey = (int) $opp['OpportunityID'];
@@ -353,8 +365,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $opp) {
         }
     }
 
-    /* Redirect after POST */
-    header('Location: opportunity-detail.php?id=' . $opportunityId);
+    /* Redirect back to the exact page that handled the POST, keeping the same opportunity. */
+    $currentPage = (string) ($_SERVER['SCRIPT_NAME'] ?? '/pages/opportunity-detail.php');
+    header(
+        'Location: ' . $currentPage
+        . '?id=' . rawurlencode((string) $opportunityId)
+        . '#companyReviewsCard'
+    );
     exit;
 }
 
@@ -571,14 +588,7 @@ $priceStatus = $opp['PriceStatus'] ?? 'Unknown';
 $retail = $opp['Retail'] ?? null;
 $industrySector = $opp['IndustrySector'] ?? 'Not specified';
 
-$isOpen = detail_is_open($status, $deadline, $openDate);
-$notOpenYet = strcasecmp(trim((string) $status), 'Closed') !== 0
-    && !(!empty($deadline) && $deadline !== '0000-00-00' && (string) $deadline < date('Y-m-d'))
-    && detail_not_open_yet($openDate);
-/* Shown status (same as Browse): Closed when closed by the provider or the deadline has passed,
-   Upcoming when applications have not opened yet, otherwise Open. */
-$displayStatus = $isOpen ? 'Open' : ($notOpenYet ? 'Upcoming' : 'Closed');
-$isClosed = $displayStatus === 'Closed';
+/* Status values were calculated before POST handling so review eligibility is available. */
 
 /* "Verified Participant": an accepted application through Ufuq and no extra selection stages
    (Initial Screening / Interview). External-link opportunities have no application, so no badge. */
