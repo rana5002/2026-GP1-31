@@ -5,6 +5,7 @@ require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/user-layout.php';
 require __DIR__ . '/auth.php';
 require_once __DIR__ . '/../includes/recommendations.php';
+require_once __DIR__ . '/../includes/confirm-modal.php';
 
 /* ---------- Authentication ---------- */
 $uid = require_user();
@@ -50,7 +51,7 @@ if (empty($_SESSION['csrf_token'])) {
 
 /* ---------- Remove Favorite ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $token = (string) ($_POST['csrf_token'] ?? '');
+    $token = (string) ($_POST['csrf'] ?? $_POST['csrf_token'] ?? '');
     $action = (string) ($_POST['action'] ?? '');
 
     if (
@@ -336,21 +337,13 @@ user_header($me, 'Favorites', 'favorites');
                                 </div>
 
                                 <!-- Remove from favorites -->
-                                <form
-                                    class="favorite-form"
-                                    method="POST"
-                                    action="favorites.php"
-                                    onsubmit="return confirm('Remove this opportunity from your favorites?');"
-                                >
-                                    <input type="hidden" name="csrf_token" value="<?= fav_e($_SESSION['csrf_token']) ?>">
-                                    <input type="hidden" name="action" value="remove_favorite">
-                                    <input type="hidden" name="opportunity_id" value="<?= $opportunityId ?>">
-
+                                <form class="favorite-form" onsubmit="return false;">
                                     <button
-                                        type="submit"
+                                        type="button"
                                         class="favorite-button"
                                         title="Remove from favorites"
                                         aria-label="Remove <?= fav_e($opportunityTitle) ?> from favorites"
+                                        onclick="openConfirmModal('removeFavoriteModal', <?= $opportunityId ?>)"
                                     >
                                         <span aria-hidden="true">♥</span>
                                     </button>
@@ -437,6 +430,20 @@ user_header($me, 'Favorites', 'favorites');
     </div>
 
 </div>
+
+<?php
+/* Shared confirmation modal for removing an opportunity from the user's favorites. */
+confirm_modal([
+    'id'            => 'removeFavoriteModal',
+    'title'         => 'Remove from Favorites?',
+    'message'       => 'Are you sure you want to remove this opportunity from your favorites?',
+    'confirm_label' => 'Yes, Remove',
+    'icon'          => 'trash',
+    'variant'       => 'danger',
+    'fields'        => ['action' => 'remove_favorite'],
+    'id_field'      => 'opportunity_id',
+]);
+?>
 
 <script>
 /* Toast: slides down, stays for a few seconds, then slides up and is removed. */
