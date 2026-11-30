@@ -202,7 +202,7 @@ function lookup_picker(string $name, string $placeholder, array $options, array 
     <div class="lookup-custom-error" hidden></div>
     <button type="button" class="lookup-hint lookup-back-link" hidden>Back to the list</button>
 </div>
-<div class="lookup-chips"></div>
+<div class="lookup-chips"><?php foreach (($GLOBALS['opp_custom_names'][$name] ?? []) as $customName): ?><span class="lookup-chip" data-custom-value="<?= e($customName) ?>"><input type="hidden" name="<?= e($name) ?>_other[]" value="<?= e($customName) ?>"><span><?= e($customName) ?></span><button type="button" aria-label="Remove <?= e($customName) ?>">&times;</button></span><?php endforeach; ?></div>
     </div>
     <?php
     return (string)ob_get_clean();
@@ -377,6 +377,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $skillOther = opp_posted_names( $_POST['skills_other'] ?? [],'skill', 30,$badSkillOther);
         $qualificationOther = opp_posted_names( $_POST['qualifications_other'] ?? [],   'qualification',  20, $badQualificationOther );
         $experienceOther = opp_posted_names( $_POST['experience_other'] ?? [], 'experience', 20, $badExperienceOther);
+$GLOBALS['opp_custom_names'] = ['skills' => $skillOther, 'qualifications' => $qualificationOther, 'experience' => $experienceOther];   // shown again as chips if the form is sent back with an error
 
         $values = ['Title'=>$title,'Description'=>$description,'Type'=>$type,'ApplicationMethod'=>$method,'ExternalURL'=>$externalUrl,'Location'=>$location,'StartDate'=>$startDate,'EndDate'=>$endDate,'ApplicationDeadLine'=>$deadline,'ApplicationOpenDate'=>$openDate,'ScreeningDate'=>$screeningDate,'InterviewDate'=>$interviewDate,'AcceptanceDate'=>$acceptanceDate,'ScheduleDays'=>$scheduleDays,'ScheduleStartTime'=>$scheduleStart,'ScheduleEndTime'=>$scheduleEnd,'PriceStatus'=>$priceStatus,'Price'=>($priceStatus === 'Free' ? '0' : ($priceStatus === 'Unknown' ? '' : $priceRaw))];
         if ($title === '') $errors['title'] = 'This field is required.';
@@ -1044,6 +1045,12 @@ document.querySelectorAll('[data-lookup-picker]').forEach(function (picker) {
     const error = picker.querySelector('.lookup-custom-error');
 
     if (!entry || !input || !button || !showOther || !back || !chips) return;
+
+    // chips that the server put back (after an error) can be removed too
+    chips.addEventListener('click', function (e) {
+        const x = e.target.closest('.lookup-chip[data-custom-value] button');
+        if (x) x.closest('.lookup-chip').remove();
+    });
 
     const customFieldName = picker.dataset.lookupName + '_other[]';
     const noun = picker.dataset.noun || 'value';
