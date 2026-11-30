@@ -984,6 +984,12 @@ user_header($me, 'Opportunity Details', 'browse');
                                 Your application has already been recorded.
                             </p>
 
+                        <?php elseif ($isPlatformApply): ?>
+
+                            <button type="button" class="btn btn-outline" disabled aria-disabled="true">
+                                Apply
+                            </button>
+
                         <?php elseif (
                             trim((string) $method) !== 'Apply Through Platform'
                             && !empty($externalURL)
@@ -1046,8 +1052,7 @@ user_header($me, 'Opportunity Details', 'browse');
                                 >
 
                                 <button type="submit" class="btn btn-primary">
-                                    Apply Now
-                                    <span aria-hidden="true">&#8594;</span>
+                                    Apply
                                 </button>
                             </form>
 
@@ -1200,18 +1205,17 @@ user_header($me, 'Opportunity Details', 'browse');
                         </div>
                     </form>
 
-                   <?php if ($myReviewData): ?>
-    <div style="margin-top: 20px; display: block;">
-        <button
-            type="button"
-            class="btn btn-delete-review"
-            onclick="openConfirmModal('deleteReviewModal')"
-        >
-            Delete My Review
-            <?= icon('delete', 18, 'icon-danger') ?>
-        </button>
-    </div>
-<?php endif; ?>
+                    <?php if ($myReviewData): ?>
+                        <button
+                            type="button"
+                            class="btn btn-delete-review"
+                            onclick="openConfirmModal('deleteReviewModal')"
+                        >
+                            Delete My Review
+                            <?= icon('delete', 18, 'icon-danger') ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
 <?php else: ?>
 
     <div class="review-form-panel">
