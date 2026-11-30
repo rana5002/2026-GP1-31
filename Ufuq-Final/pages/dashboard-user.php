@@ -767,7 +767,7 @@ user_header($me, 'My Profile', '');
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="Gender">Gender</label>
-                            <select class="form-control" id="Gender" name="Gender" required>
+                            <select class="form-control" id="Gender" name="Gender" required data-search data-nosearch>
                                 <option value="">Select gender</option>
                                 <option value="M" <?= $me['Gender'] === 'M' ? 'selected' : '' ?>>Male</option>
                                 <option value="F" <?= $me['Gender'] === 'F' ? 'selected' : '' ?>>Female</option>
@@ -832,7 +832,7 @@ user_header($me, 'My Profile', '');
                     <input type="hidden" name="action" value="education">
                     <div class="form-group">
                         <label class="form-label" for="EducationalStatus">Educational Status</label>
-                        <select class="form-control" id="EducationalStatus" name="EducationalStatus" required>
+                        <select class="form-control" id="EducationalStatus" name="EducationalStatus" required data-search data-nosearch>
                             <?php foreach (EDU_STATUSES as $status): ?>
                                 <option value="<?= profile_escape($status) ?>" <?= $me['EducationalStatus'] === $status ? 'selected' : '' ?>><?= profile_escape($status) ?></option>
                             <?php endforeach; ?>
@@ -878,18 +878,21 @@ user_header($me, 'My Profile', '');
                                 <?php endforeach; ?>
                             </select>
                         </div>
-                        <div class="form-group">
+                        <div class="form-group" data-lookup-group>
                             <label class="form-label" for="StudyField">Field of Study</label>
-                            <select class="form-control" id="StudyField" name="FieldOfStudy" required data-search>
-                                     <option value="">Select field of study</option>
-                                        <?php foreach (FIELDS as $f): ?>
-                                     <option value="<?= profile_escape($f) ?>"><?= profile_escape($f) ?></option>
-                                         <?php endforeach; ?>
-                            </select>
-
-        <input class="form-control profile-hidden" id="StudyFieldOther" name="FieldOther" maxlength="100" placeholder="Enter your field of study" style="margin-top:10px;">   
-
-
+                            <div class="lookup-pick">
+                                <select class="form-control" id="StudyField" name="FieldOfStudy" required data-search>
+                                    <option value="">Select field of study</option>
+                                    <?php foreach (FIELDS as $f): if ($f === 'Other') continue; ?>
+                                        <option value="<?= profile_escape($f) ?>"><?= profile_escape($f) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <input type="hidden" class="lookup-flag" name="FieldOfStudy" value="Other" disabled>
+                            <button type="button" class="lookup-hint" data-lookup-hint>Can&rsquo;t find your field of study? <b>Click here to add it</b></button>
+                            <input class="form-control lookup-other-input lookup-hidden" id="StudyFieldOther" name="FieldOther" maxlength="100" placeholder="Tell us your field of study" autocomplete="off">
+                            <div class="field-error" style="display:none;"></div>
+                            <button type="button" class="lookup-hint lookup-back lookup-hidden" data-lookup-back>Back to the list</button>
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="UniversityName">University / Institution</label>
@@ -949,29 +952,21 @@ user_header($me, 'My Profile', '');
 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="add_experience">
                     
-                    <div class="form-group">
+                    <div class="form-group" data-lookup-group>
                         <label class="form-label" for="ExperienceID">Experience Type</label>
+                        <div class="lookup-pick">
                         <select class="form-control" id="ExperienceID" name="ExperienceID" required data-search>
                             <option value="">Select experience type</option>
                             <?php foreach ($experienceOptions as $opt): ?>
                                 <option value="<?= (int)$opt['ExperienceID'] ?>"><?= profile_escape($opt['ExperienceName']) ?></option>
                             <?php endforeach; ?>
                         </select>
-                    </div>
-                    <div class="lookup-custom-add">
-                        <button type="button" class="btn btn-ghost lookup-show-other" id="showExperienceOther">
-                            + Add Other
-                        </button>
-                        <div class="lookup-custom-entry" id="experienceOtherEntry" hidden>
-                            <input type="text" name="ExperienceOther" id="ExperienceOther"
-                                class="form-control lookup-custom-input"
-                                maxlength="100" placeholder="Enter experience type"
-                                autocomplete="off">
-                            <button type="button" class="btn btn-primary btn-sm lookup-custom-button"
-                                    id="addExperienceOther">
-                                Add
-                            </button>
                         </div>
+                        <input type="hidden" class="lookup-flag" name="ExperienceID" value="__other__" disabled>
+                        <button type="button" class="lookup-hint" data-lookup-hint>Can&rsquo;t find your experience type? <b>Click here to add it</b></button>
+                        <input type="text" name="ExperienceOther" id="ExperienceOther" class="form-control lookup-other-input lookup-hidden" maxlength="100" placeholder="Type your experience type" autocomplete="off">
+                        <div class="field-error" style="display:none;"></div>
+                        <button type="button" class="lookup-hint lookup-back lookup-hidden" data-lookup-back>Back to the list</button>
                     </div>
                     <div class="form-group"><label class="form-label" for="JobTitle">Job Title</label><input class="form-control" id="JobTitle" name="JobTitle" required maxlength="50"></div>
                     <div class="form-group"><label class="form-label" for="Organization">Organization</label><input class="form-control" id="Organization" name="Organization" required maxlength="100"></div>
@@ -993,31 +988,20 @@ user_header($me, 'My Profile', '');
                     <input type="hidden" name="action" value="edit_experience">
                     <input type="hidden" name="UserExperienceID" id="UserExperienceID" value="">
                     
-                    <div class="form-group">
+                    <div class="form-group" data-lookup-group>
                         <label class="form-label" for="EditExperienceID">Experience Type</label>
-                        <select class="form-control" id="EditExperienceID" name="ExperienceID" required>
+                        <div class="lookup-pick">
+                        <select class="form-control" id="EditExperienceID" name="ExperienceID" required data-search>
                             <?php foreach ($allExperienceTypes as $opt): ?>
                                 <option value="<?= (int)$opt['ExperienceID'] ?>"><?= profile_escape($opt['ExperienceName']) ?></option>
                             <?php endforeach; ?>
                         </select>
-                    </div>
-                    <div class="lookup-custom-add">
-                        <button type="button" class="btn btn-ghost lookup-show-other"
-                                id="showEditExperienceOther">
-                            + Add Other
-                        </button>
-
-                        <div class="lookup-custom-entry" id="editExperienceOtherEntry" hidden>
-                            <input type="text" name="ExperienceOther" id="EditExperienceOther"
-                                class="form-control lookup-custom-input"
-                                maxlength="100" placeholder="Enter experience type"
-                                autocomplete="off">
-
-                            <button type="button" class="btn btn-primary btn-sm lookup-custom-button"
-                                    id="addEditExperienceOther">
-                                Add
-                            </button>
                         </div>
+                        <input type="hidden" class="lookup-flag" name="ExperienceID" value="__other__" disabled>
+                        <button type="button" class="lookup-hint" data-lookup-hint>Can&rsquo;t find your experience type? <b>Click here to add it</b></button>
+                        <input type="text" name="ExperienceOther" id="EditExperienceOther" class="form-control lookup-other-input lookup-hidden" maxlength="100" placeholder="Type your experience type" autocomplete="off">
+                        <div class="field-error" style="display:none;"></div>
+                        <button type="button" class="lookup-hint lookup-back lookup-hidden" data-lookup-back>Back to the list</button>
                     </div>
                     <div class="form-group"><label class="form-label" for="EditJobTitle">Job Title</label><input class="form-control" id="EditJobTitle" name="JobTitle" required maxlength="50"></div>
                     <div class="form-group"><label class="form-label" for="EditOrganization">Organization</label><input class="form-control" id="EditOrganization" name="Organization" required maxlength="100"></div>
@@ -1072,32 +1056,21 @@ user_header($me, 'My Profile', '');
                 <form method="post" class="profile-form" data-validate>
 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="add_qualification">
-                    <div class="form-group">
+                    <div class="form-group" data-lookup-group>
                         <label class="form-label" for="QualificationID">Qualification</label>
+                        <div class="lookup-pick">
                         <select class="form-control" id="QualificationID" name="QualificationID" required data-search>
                             <option value="">Select qualification</option>
                             <?php foreach ($qualificationOptions as $opt): ?>
                                 <option value="<?= (int)$opt['QualificationID'] ?>"><?= profile_escape($opt['QualificationName']) ?></option>
                             <?php endforeach; ?>
                         </select>
-                    </div>
-                    <div class="lookup-custom-add">
-                        <button type="button" class="btn btn-ghost lookup-show-other"
-                                id="showQualificationOther">
-                            + Add Other
-                        </button>
-
-                        <div class="lookup-custom-entry" id="qualificationOtherEntry" hidden>
-                            <input type="text" name="QualificationOther" id="QualificationOther"
-                                class="form-control lookup-custom-input"
-                                maxlength="100" placeholder="Enter qualification"
-                                autocomplete="off">
-
-                            <button type="button" class="btn btn-primary btn-sm lookup-custom-button"
-                                    id="addQualificationOther">
-                                Add
-                            </button>
                         </div>
+                        <input type="hidden" class="lookup-flag" name="QualificationID" value="__other__" disabled>
+                        <button type="button" class="lookup-hint" data-lookup-hint>Can&rsquo;t find your qualification? <b>Click here to add it</b></button>
+                        <input type="text" name="QualificationOther" id="QualificationOther" class="form-control lookup-other-input lookup-hidden" maxlength="100" placeholder="Type your qualification" autocomplete="off">
+                        <div class="field-error" style="display:none;"></div>
+                        <button type="button" class="lookup-hint lookup-back lookup-hidden" data-lookup-back>Back to the list</button>
                     </div>
                     <div class="form-group"><label class="form-label" for="Institution">Institution</label><input class="form-control" id="Institution" name="Institution" required maxlength="100"></div>
                     <div class="profile-view-grid">
@@ -1117,31 +1090,20 @@ user_header($me, 'My Profile', '');
 <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                     <input type="hidden" name="action" value="edit_qualification">
                     <input type="hidden" name="UserQualificationID" id="UserQualificationID" value="">
-                    <div class="form-group">
+                    <div class="form-group" data-lookup-group>
                         <label class="form-label" for="EditQualificationID">Qualification</label>
-                        <select class="form-control" id="EditQualificationID" name="QualificationID" required>
+                        <div class="lookup-pick">
+                        <select class="form-control" id="EditQualificationID" name="QualificationID" required data-search>
                             <?php foreach ($allQualificationTypes as $opt): ?>
                                 <option value="<?= (int)$opt['QualificationID'] ?>"><?= profile_escape($opt['QualificationName']) ?></option>
                             <?php endforeach; ?>
                         </select>
-                    </div>
-                    <div class="lookup-custom-add">
-                        <button type="button" class="btn btn-ghost lookup-show-other"
-                                id="showEditQualificationOther">
-                            + Add Other
-                        </button>
-
-                        <div class="lookup-custom-entry" id="editQualificationOtherEntry" hidden>
-                            <input type="text" name="QualificationOther" id="EditQualificationOther"
-                                class="form-control lookup-custom-input"
-                                maxlength="100" placeholder="Enter qualification"
-                                autocomplete="off">
-
-                            <button type="button" class="btn btn-primary btn-sm lookup-custom-button"
-                                    id="addEditQualificationOther">
-                                Add
-                            </button>
                         </div>
+                        <input type="hidden" class="lookup-flag" name="QualificationID" value="__other__" disabled>
+                        <button type="button" class="lookup-hint" data-lookup-hint>Can&rsquo;t find your qualification? <b>Click here to add it</b></button>
+                        <input type="text" name="QualificationOther" id="EditQualificationOther" class="form-control lookup-other-input lookup-hidden" maxlength="100" placeholder="Type your qualification" autocomplete="off">
+                        <div class="field-error" style="display:none;"></div>
+                        <button type="button" class="lookup-hint lookup-back lookup-hidden" data-lookup-back>Back to the list</button>
                     </div>
                     <div class="form-group"><label class="form-label" for="EditInstitution">Institution</label><input class="form-control" id="EditInstitution" name="Institution" required maxlength="100"></div>
                     <div class="profile-view-grid">
@@ -1178,30 +1140,22 @@ user_header($me, 'My Profile', '');
                     <?php if (!$skills): ?>
                         <p class="profile-empty">No skills are available in the database yet.</p>
                     <?php else: ?>
-                        <div class="form-group">
+                        <div class="form-group" id="skillGroup">
                             <label class="form-label" for="SkillsSelect">Skills</label>
                             <select class="form-control" id="SkillsSelect" name="Skills[]" multiple data-search data-placeholder="Select skills">
                                 <?php foreach ($skills as $skill): ?>
                                     <option value="<?= (int)$skill['SkillID'] ?>" <?= in_array((int)$skill['SkillID'], $selectedSkills, true) ? 'selected' : '' ?>><?= profile_escape($skill['SkillName']) ?></option>
                                 <?php endforeach; ?>
                                 </select>
-                                <div class="lookup-custom-add">
-                                    <button type="button" class="btn btn-ghost lookup-show-other"
-                                            id="profileAddSkill">
-                                        + Add Other
-                                    </button>
-                                    <div class="lookup-custom-entry" id="profileOtherSkillEntry" hidden>
-                                        <input type="text" id="profileOtherSkill"
-                                            class="form-control lookup-custom-input"
-                                            maxlength="50" placeholder="Enter another skill"
-                                            autocomplete="off">
-                                        <button type="button" class="btn btn-primary btn-sm lookup-custom-button"
-                                                id="confirmProfileSkill">
-                                            Add
-                                        </button>
-                                    </div>
+                                <button type="button" class="lookup-hint" id="profileAddSkill">Can&rsquo;t find your skill? <b>Click here to add it</b></button>
+                                <div class="lookup-box lookup-hidden" id="profileOtherSkillEntry">
+                                    <input type="text" id="profileOtherSkill" class="form-control"
+                                        maxlength="50" placeholder="Type your skill" autocomplete="off">
+                                    <button type="button" class="btn btn-primary btn-sm" id="confirmProfileSkill">Add</button>
                                 </div>
-                                <div id="profileCustomSkills" class="chip-list"></div>
+                                <div class="lookup-error lookup-hidden" id="profileSkillError"></div>
+                                <button type="button" class="lookup-hint lookup-back lookup-hidden" id="profileBackSkill">Back to the list</button>
+                                <div id="profileCustomSkills" class="lookup-chip-row"></div>
                             
                         </div>
                     <?php endif; ?>
@@ -1266,6 +1220,10 @@ function makeSearchSelect(select) {
     panel.innerHTML = '<input type="text" class="form-control search-select-search" placeholder="Search..." autocomplete="off"><div class="search-select-list" role="listbox"></div><div class="search-select-empty" hidden>No matches found</div>';
     wrap.appendChild(panel);
     const search = panel.querySelector('.search-select-search');
+    if (select.hasAttribute('data-nosearch')) {   // short lists: same box, no search field
+        search.hidden = true;
+        panel.querySelector('.search-select-list').style.marginTop = '0';
+    }
     const list = panel.querySelector('.search-select-list');
     const empty = panel.querySelector('.search-select-empty');
 
@@ -1273,7 +1231,7 @@ function makeSearchSelect(select) {
     if (multiple) {
         chips = document.createElement('div');
         chips.className = 'search-select-chips';
-        wrap.appendChild(chips);
+        wrap.insertBefore(chips, toggle);   // the chips are shown above the drop-down
     }
 
     Array.from(select.options).forEach(function (opt) {
@@ -1388,105 +1346,71 @@ function makeSearchSelect(select) {
 }
 
 document.querySelectorAll('select[data-search]').forEach(makeSearchSelect);
-/* Custom values for Experience and Qualification */
-/* Custom values for Experience and Qualification */
-function setupCustomLookup(config) {
-    const select = document.getElementById(config.select);
-    const showButton = document.getElementById(config.show);
-    const entry = document.getElementById(config.entry);
-    const input = document.getElementById(config.input);
-    const addButton = document.getElementById(config.add);
-
-    if (!select || !showButton || !entry || !input || !addButton) return;
-
-    showButton.addEventListener('click', function () {
-        showButton.classList.add('hidden');
-        entry.hidden = false;
-        entry.classList.remove('hidden');
-        input.focus();
-    });
-
-    addButton.addEventListener('click', function () {
-        const name = input.value.trim().replace(/\s+/g, ' ');
-
-        if (!name || name.length > Number(input.maxLength)) {
-            input.focus();
-            return;
-        }
-
-        const existing = Array.from(select.options).find(function (option) {
-            return option.value !== '' &&
-                option.value !== '__other__' &&
-                option.textContent.trim().toLowerCase() === name.toLowerCase();
-        });
-
-        if (existing) {
-            select.value = existing.value;
-            input.value = '';
-        } else {
-            let customOption = select.querySelector('option[value="__other__"]');
-
-            if (!customOption) {
-                customOption = new Option(name, '__other__');
-                select.add(customOption);
-            } else {
-                customOption.textContent = name;
-            }
-
-            select.value = '__other__';
-        }
-
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-
-       // Hide the input and show the button again.
-        entry.hidden = true;
-        showButton.hidden = false;
-    });
-
-    input.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            addButton.click();
-        }
-
-        if (e.key === 'Escape') {
-            input.value = '';
-            entry.hidden = true;
-            showButton.hidden = false;
-        }
-    });
+/* "Can't find it? Click here to add it" for field of study, experience and qualification.
+   In this mode the drop-down is replaced by a text box. The name is sent the same way as before:
+   the hidden .lookup-flag takes the place of the drop-down ('__other__' or 'Other') and the text box is sent with it. */
+const LOOKUP_NAME_RE = /^\.?[\p{L}\p{N}][\p{L}\p{N}\s.&()+#'\/-]*$/u;
+function lookupParts(group) {
+    return {
+        select: group.querySelector('select'),
+        pick: group.querySelector('.lookup-pick'),
+        flag: group.querySelector('.lookup-flag'),
+        hint: group.querySelector('[data-lookup-hint]'),
+        box: group.querySelector('.lookup-other-input'),
+        back: group.querySelector('[data-lookup-back]')
+    };
 }
-// Add custom values for Experience and Qualification
-setupCustomLookup({
-    select: 'ExperienceID',
-    show: 'showExperienceOther',
-    entry: 'experienceOtherEntry',
-    input: 'ExperienceOther',
-    add: 'addExperienceOther'
-});
-
-setupCustomLookup({
-    select: 'EditExperienceID',
-    show: 'showEditExperienceOther',
-    entry: 'editExperienceOtherEntry',
-    input: 'EditExperienceOther',
-    add: 'addEditExperienceOther'
-});
-
-setupCustomLookup({
-    select: 'QualificationID',
-    show: 'showQualificationOther',
-    entry: 'qualificationOtherEntry',
-    input: 'QualificationOther',
-    add: 'addQualificationOther'
-});
-
-setupCustomLookup({
-    select: 'EditQualificationID',
-    show: 'showEditQualificationOther',
-    entry: 'editQualificationOtherEntry',
-    input: 'EditQualificationOther',
-    add: 'addEditQualificationOther'
+/* other = true: the user types a new name. other = false: the user chooses from the list. */
+function lookupSetOther(group, other) {
+    const p = lookupParts(group);
+    if (p.select.dataset.req === undefined) p.select.dataset.req = p.select.required ? '1' : '';
+    p.select.disabled = other;
+    p.select.required = !other && p.select.dataset.req === '1';
+    p.flag.disabled = !other;
+    p.box.required = other;
+    p.pick.classList.toggle('lookup-hidden', other);
+    p.hint.classList.toggle('lookup-hidden', other);
+    p.box.classList.toggle('lookup-hidden', !other);
+    p.back.classList.toggle('lookup-hidden', !other);
+    if (!other) {
+        p.box.value = '';
+        setFieldError(p.box, '');
+        setFieldError(p.select, '');
+        p.select.value = p.select.dataset.orig || '';
+        p.select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+}
+function lookupResetAll() {
+    document.querySelectorAll('[data-lookup-group]').forEach(function (group) {
+        if (!lookupParts(group).flag.disabled) lookupSetOther(group, false);
+    });
+    const sg = document.getElementById('skillGroup');
+    if (sg && sg._setMode) {
+        sg.querySelectorAll('#profileCustomSkills .lookup-chip').forEach(function (chip) { chip.remove(); });
+        sg._setMode(false);
+    }
+}
+document.querySelectorAll('[data-lookup-group]').forEach(function (group) {
+    const p = lookupParts(group);
+    if (!p.select || !p.flag || !p.hint || !p.box || !p.back) return;
+    p.hint.addEventListener('click', function () { lookupSetOther(group, true); p.box.focus(); });
+    p.back.addEventListener('click', function () { lookupSetOther(group, false); });
+    p.box.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') e.preventDefault();
+        if (e.key === 'Escape') { e.preventDefault(); lookupSetOther(group, false); }
+    });
+    /* When the form is sent: a name that is already in the list is chosen from the list. */
+    const form = group.closest('form');
+    if (form) form.addEventListener('submit', function () {
+        if (p.flag.disabled) return;
+        const name = p.box.value.trim().replace(/\s+/g, ' ').toLowerCase();
+        const listed = Array.from(p.select.options).find(function (o) { return o.value && o.textContent.trim().toLowerCase() === name; });
+        if (listed) {
+            lookupSetOther(group, false);
+            p.select.value = listed.value;
+            p.select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }, true);
 });
 /* Field validation (same as the other forms): the field turns red and the message shows under it.
    Errors found by the server (for example "Email already registered") are shown the same way. */
@@ -1535,6 +1459,7 @@ function checkField(el) {
         try { if (!/^https?:$/.test(new URL(v).protocol)) return 'Please enter a valid website URL.'; }
         catch (_e) { return 'Please enter a valid website URL.'; }
     }
+    if (el.classList.contains('lookup-other-input') && !LOOKUP_NAME_RE.test(v.replace(/\s+/g, ' '))) return 'Please use letters, numbers and common punctuation only.';
     if (el.getAttribute('pattern') && !new RegExp('^(?:' + el.getAttribute('pattern') + ')$').test(v)) return rule.msg || 'Please enter a valid value.';
     if (el.type === 'number') {
         const n = Number(v);
@@ -1605,6 +1530,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
 if (serverError.form === 'editExperienceForm') fillEditRecord('experience', +((serverError.old || {}).UserExperienceID || 0));
 if (serverError.form === 'editQualificationForm') fillEditRecord('qualification', +((serverError.old || {}).UserQualificationID || 0));
+    /* The name the user typed (not in the list) is shown again in its text box. */
+    if (panel) panel.querySelectorAll('[data-lookup-group]').forEach(function (group) {
+        const p = lookupParts(group);
+        const old = serverError.old || {};
+        if (p.flag && old[p.flag.name] === p.flag.value) {
+            lookupSetOther(group, true);
+            p.box.value = old[p.box.name] || '';
+        }
+    });
     const field = document.getElementById(serverError.field);
     if (field) {
         setFieldError(field, serverError.message);
@@ -1648,21 +1582,6 @@ function cancelImage(inputId, panelId) {
     if (panel) panel.classList.add('profile-hidden');
 }
 
-/* Add Study: choosing "Other" shows a box to type the field of study. */
-document.addEventListener('DOMContentLoaded', function () {
-    const sel = document.getElementById('StudyField');
-    const other = document.getElementById('StudyFieldOther');
-    if (!sel || !other) return;
-    function syncStudyOther() {
-        const show = sel.value === 'Other';
-        other.classList.toggle('profile-hidden', !show);
-        other.required = show;
-        if (!show) { other.value = ''; setFieldError(other, ''); }
-    }
-    sel.addEventListener('change', syncStudyOther);
-    syncStudyOther();
-});
-
 /* Edit an experience / qualification: fill the edit form with the saved values and open it. */
 const EDIT_DATA = {
     experience: <?= json_encode(array_column($experiences, null, 'UserExperienceID'), JSON_HEX_TAG | JSON_HEX_AMP) ?>,
@@ -1672,16 +1591,23 @@ const EDIT_DATA = {
 function fillEditRecord(kind, id) {
     const row = (EDIT_DATA[kind] || {})[id];
     if (!row) return;
+    lookupResetAll();
     if (kind === 'experience') {
         document.getElementById('UserExperienceID').value = id;
-        document.getElementById('EditExperienceID').value = row.ExperienceID;
+        const editExp = document.getElementById('EditExperienceID');
+        editExp.value = row.ExperienceID;
+        editExp.dataset.orig = editExp.value;
+        editExp.dispatchEvent(new Event('change', { bubbles: true }));
         document.getElementById('EditJobTitle').value = row.JobTitle || '';
         document.getElementById('EditOrganization').value = row.Organization || '';
         document.getElementById('EditStartDate').value = row.StartDate || '';
         document.getElementById('EditEndDate').value = row.EndDate || '';
     } else {
         document.getElementById('UserQualificationID').value = id;
-        document.getElementById('EditQualificationID').value = row.QualificationID;
+        const editQual = document.getElementById('EditQualificationID');
+        editQual.value = row.QualificationID;
+        editQual.dataset.orig = editQual.value;
+        editQual.dispatchEvent(new Event('change', { bubbles: true }));
         document.getElementById('EditInstitution').value = row.Institution || '';
         document.getElementById('EditYearObtained').value = row.YearObtained || '';
         document.getElementById('EditDuration').value = row.Duration || '';
@@ -1708,6 +1634,7 @@ function toggleProfileForm(id) {
 
     document.querySelectorAll('.profile-inline-form, #nameForm, #contactForm, #passwordForm, #educationForm, #skillsForm')
         .forEach(form => form.classList.add('profile-hidden'));
+    lookupResetAll();
 
     if (willOpen) {
         target.classList.remove('profile-hidden');
@@ -1817,6 +1744,77 @@ function toggleProfileForm(id) {
             event.preventDefault();
             addButton.click();
         }
+    });
+})();
+/* Skills: "Can't find your skill? Click here to add it". New skills are sent as SkillsOther[]. */
+(function () {
+    const group = document.getElementById('skillGroup');
+    const select = document.getElementById('SkillsSelect');
+    const hint = document.getElementById('profileAddSkill');
+    const box = document.getElementById('profileOtherSkillEntry');
+    const input = document.getElementById('profileOtherSkill');
+    const add = document.getElementById('confirmProfileSkill');
+    const errorBox = document.getElementById('profileSkillError');
+    const back = document.getElementById('profileBackSkill');
+    const chips = document.getElementById('profileCustomSkills');
+    if (!group || !select || !hint || !box || !input || !add || !errorBox || !back || !chips) return;
+
+    /* The new skills (chips) are shown above the drop-down, right after the chosen skills. */
+    const skillWrap = select.closest('.search-select');
+    const skillToggle = skillWrap && skillWrap.querySelector('.search-select-toggle');
+    if (skillToggle) skillWrap.insertBefore(chips, skillToggle);
+
+    function showError(msg) { errorBox.textContent = msg; errorBox.classList.remove('lookup-hidden'); }
+    function setMode(other) {
+        group.classList.toggle('lookup-adding', other);
+        hint.classList.toggle('lookup-hidden', other);
+        box.classList.toggle('lookup-hidden', !other);
+        back.classList.toggle('lookup-hidden', !other);
+        if (!other) { input.value = ''; errorBox.classList.add('lookup-hidden'); }
+    }
+    group._setMode = setMode;
+
+    hint.addEventListener('click', function () { setMode(true); input.focus(); });
+    back.addEventListener('click', function () { setMode(false); });
+    input.addEventListener('input', function () { errorBox.classList.add('lookup-hidden'); });
+
+    add.addEventListener('click', function () {
+        const name = input.value.trim().replace(/\s+/g, ' ');
+        if (!name) { showError('Type the skill first.'); input.focus(); return; }
+        if (name.length > Number(input.maxLength)) { showError('Maximum ' + input.maxLength + ' characters allowed.'); input.focus(); return; }
+
+        /* already in the list: choose it from the list for the user */
+        const listed = Array.from(select.options).find(function (o) { return o.value && o.textContent.trim().toLowerCase() === name.toLowerCase(); });
+        if (listed) {
+            if (!listed.selected) { listed.selected = true; select.dispatchEvent(new Event('change')); }
+            setMode(false);
+            return;
+        }
+        if (!LOOKUP_NAME_RE.test(name)) { showError('Please use letters, numbers and common punctuation only.'); input.focus(); return; }
+
+        /* already typed before: nothing more to add */
+        const again = Array.from(chips.querySelectorAll('input[name="SkillsOther[]"]')).some(function (i) { return i.value.toLowerCase() === name.toLowerCase(); });
+        if (again) { setMode(false); return; }
+
+        const chip = document.createElement('span');
+        chip.className = 'lookup-chip';
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden'; hidden.name = 'SkillsOther[]'; hidden.value = name;
+        const label = document.createElement('span');
+        label.textContent = name;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.setAttribute('aria-label', 'Remove ' + name);
+        remove.innerHTML = '&times;';
+        remove.addEventListener('click', function () { chip.remove(); });
+        chip.append(hidden, label, remove);
+        chips.appendChild(chip);
+        setMode(false);
+    });
+
+    input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); add.click(); }
+        if (e.key === 'Escape') { e.preventDefault(); setMode(false); }
     });
 })();
 </script>

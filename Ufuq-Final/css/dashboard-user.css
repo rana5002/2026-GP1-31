@@ -545,3 +545,23 @@
 @media (prefers-reduced-motion: reduce) {
     .profile-dashboard *, .profile-dashboard *::before, .profile-dashboard *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* "Can't find it? Click here to add it": field of study, experience, qualification, skills */
+.profile-dashboard .lookup-hidden{display:none!important}
+.profile-dashboard .lookup-hint{display:inline-block;background:none;border:0;padding:0;margin-top:8px;cursor:pointer;font:inherit;font-size:.85rem;font-weight:400;color:var(--color-plum,#44384D);text-align:left}
+.profile-dashboard .lookup-hint b{font-weight:700}
+.profile-dashboard .lookup-hint:hover{text-decoration:underline}
+.profile-dashboard .lookup-hint.lookup-back{display:block;font-weight:700;margin-top:10px}
+.profile-dashboard .lookup-other-input{margin-top:10px}
+.profile-dashboard .lookup-box{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-top:10px}
+.profile-dashboard .lookup-box .form-control{width:100%}
+.profile-dashboard .lookup-box .btn{min-width:85px}
+.profile-dashboard .lookup-error{color:#b42318;font-size:.84rem;margin-top:10px}
+.profile-dashboard .lookup-chip-row{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+.profile-dashboard .lookup-chip-row:empty{display:none}
+.profile-dashboard .lookup-adding .search-select-toggle,
+.profile-dashboard .lookup-adding .search-select-panel{display:none!important}
+.profile-dashboard .lookup-other-input,
+.profile-dashboard #profileOtherSkill{height:41px;font-size:13.3333px}
+.profile-dashboard .search-select-chips{margin:0 0 10px}
+.search-select-search[hidden]{display:none!important}
