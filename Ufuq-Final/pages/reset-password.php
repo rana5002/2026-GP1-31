@@ -167,7 +167,9 @@ require __DIR__ . '/../includes/header.php';
 
                     <?= errBox($errors, 'password', 'This field is required.', 'password') ?>
 
+                    <?php if (($errors['password'] ?? '') !== PW_MSG): /* the red error already says the same thing */ ?>
                     <div class="pw-help"><span class="pw-help-label"><?= e(PW_MSG) ?></span></div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="form-group">
